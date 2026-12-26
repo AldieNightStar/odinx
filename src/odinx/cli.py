@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 
-from odinx import build, project
+from odinx import project
 
 
 USAGE = """\
@@ -43,7 +43,7 @@ def call_build_command(cwd: Path):
         print("Can't find project root")
         return -1
 
-    code, stdout, stderr = build.run_configured_build(root, "src") # TODO change
+    code, stdout, stderr = project.run_configured_build(root, "src") # TODO change
     print(stdout)
 
     if code != 0:
