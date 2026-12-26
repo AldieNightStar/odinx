@@ -22,7 +22,7 @@ PROJECT_JSON = {
     "name": "",
     "collections": {},
     "args": [],
-    "target": {
+    "targets": {
         "src": ""
     }
 }
@@ -90,13 +90,31 @@ def init_project(root: Path):
     write_file(root, "src/main.odin", MAIN_ODIN_FILE)
     write_file(root, '.gitignore', GITIGNORE)
 
-def generate_ols(root: Path):
+def generate_ols(root: Path, src_name: str | None = None):
     config = read_project_config(root)
 
     ols = copy.deepcopy(OLS_JSON)
     ols_collections = typing.cast(list[dict], ols.setdefault('collections', []))
     for colname, colvalue in config.get('collections', {}).items():
         ols_collections.append({"name": colname, "path": colvalue})
+
+    # Profiles
+    ols_profiles = typing.cast(list[dict], ols.setdefault("profiles", []))
+    targets = get_targets(root)
+    profile_names: list[str] = []
+    for src in get_src_names(root):
+        target = targets.get(src, "")
+        if target in ("", None):
+            continue
+        profile = generate_ols_profile(src, target)
+        profile_names.append(profile['name'])
+        ols_profiles.append(profile)
+
+    # Current profile
+    if src_name and f"profile_{src_name}" in profile_names:
+        ols["profile"] = f"profile_{src_name}"
+    else:
+        ols['profile'] = ""
 
     write_json(root, OLS_NAME, ols)
 
@@ -122,7 +140,7 @@ def run_build(root: Path, src_name: str, args: list[str], collections: dict[str,
 
 def run_configured_build(root: Path, src_name: str, release=False, type="build") -> tuple[int, str, str]:
     config = read_project_config(root)
-    target = get_target(root, src_name)
+    target = get_targets(root)[src_name]
     return run_build(
         root=root,
         src_name=src_name,
@@ -135,14 +153,13 @@ def run_configured_build(root: Path, src_name: str, release=False, type="build")
 
 def set_target(root: Path, src_name: str, target: str):
     config = read_project_config(root)
-    targets = config.setdefault('target', {})
+    targets = config.setdefault('targets', {})
     targets[src_name] = target
     write_project_config(root, config)
 
-def get_target(root: Path, src_name: str):
+def get_targets(root: Path):
     config = read_project_config(root)
-    targets = config.setdefault('target', {})
-    return targets[src_name]
+    return config.get('targets', {})
 
 def get_src_names(root: Path) -> list[str]:
     dirs: list[str] = []
@@ -155,3 +172,7 @@ def get_src_names(root: Path) -> list[str]:
 def remove_src_prefix(name: str):
     if name.startswith("src_"): return name[4:]
     return name
+
+def generate_ols_profile(src_name: str, target: str):
+    osname, arch = target.split("_", 1)
+    return {"name": f"profile_{src_name}", "os": osname, "arch": arch, "checker_path": [src_name]}

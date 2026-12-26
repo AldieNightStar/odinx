@@ -18,6 +18,7 @@ Usage:
     odinx run src            - Run the project
 
     odinx ols                - Generate ols.json (Odin Language Server json)
+    odinx ols src            - Generate ols.json with specific target from specific src
     odinx target             - List of targets
     odinx target src [name]  - Change target for the src in project
 """
@@ -68,8 +69,12 @@ def dispatch(command: str, args: list[str]):
         if not root:
             print(ERR_NOROOT)
             return -1
-        project.generate_ols(root)
-        return 0
+        if len(args) < 1:
+            project.generate_ols(root)
+            return 0
+        else:
+            project.generate_ols(root, src_name=args[0])
+            return 0
     else:
         print("Wrong command")
     return -1
