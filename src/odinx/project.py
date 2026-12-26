@@ -20,9 +20,10 @@ build
 """
 
 PROJECT_JSON = {
-    "name": "$NAME$",
+    "name": "",
     "collections": {},
-    "args": []
+    "args": [],
+    "target": ""
 }
 
 OLS_NAME = 'ols.json'
@@ -99,13 +100,15 @@ def generate_ols(root: Path):
     write_json(root, OLS_NAME, ols)
 
 
-def run_build(root: Path, src_name: str, args: list[str], collections: dict[str, str]={}, release=False, type="build") -> tuple[int, str, str]:
+def run_build(root: Path, src_name: str, args: list[str], collections: dict[str, str]={}, release=False, type="build", target="") -> tuple[int, str, str]:
     build_output = (root / BUILD_OUTPUT).resolve()
     make_folder(root, BUILD_FOLDER)
 
     additional_args = [*args]
     if release:
         additional_args.append('-o:speed')
+    if len(target) > 0:
+        additional_args.append(f'-target:{target}')
     for colname, colvalue in collections.items():
         additional_args.append(f"-collection:{colname}={colvalue}")
 
@@ -124,5 +127,11 @@ def run_configured_build(root: Path, src_name: str, release=False, type="build")
         args=config.get('args', []),
         collections=config.get("collections", {}),
         type=type,
-        release=release
+        release=release,
+        target=config.get('target', "")
     )
+
+def set_target(root: Path, target: str):
+    config = read_project_config(root)
+    config['target'] = target
+    write_project_config(root, config)

@@ -2,15 +2,19 @@ from pathlib import Path
 import sys
 
 from odinx import project
+from odinx.cmd import RUN
 
+ERR_NOROOT = "Can't find project root"
 
 USAGE = """\
 Usage:
-    odinx init      - Create odin project in this folder
-    odinx build     - Build the project
-    odinx release   - Build the project as release
-    odinx run       - Run the project
-    odinx ols       - Generate ols.json (Odin Language Server json)
+    odinx init           - Create odin project in this folder
+    odinx build          - Build the project
+    odinx release        - Build the project as release
+    odinx run            - Run the project
+    odinx ols            - Generate ols.json (Odin Language Server json)
+    odinx target         - List of targets
+    odinx target [name]  - Change target for the project
 """
 
 def Main(args: list[str]):
@@ -32,10 +36,21 @@ def dispatch(command: str, args: list[str]):
         return call_build_command(cwd, 'run')
     elif command == "release":
         return call_build_command(cwd, 'build', release=True)
+    elif command == "target":
+        if len(args) < 1:
+            _, _, output = RUN(['odin', 'build', '.', '-target:?'], cwd=cwd)
+            print(output)
+        else:
+            root = project.get_project_root(cwd)
+            if not root:
+                print(ERR_NOROOT)
+                return -1
+            project.set_target(root, args[0])
+        return 0
     elif command == "ols":
         root = project.get_project_root(cwd)
-        if root is None:
-            print("Can't find project root")
+        if not root:
+            print(ERR_NOROOT)
             return -1
         project.generate_ols(root)
         return 0
@@ -45,8 +60,8 @@ def dispatch(command: str, args: list[str]):
 
 def call_build_command(cwd: Path, type:str, release=False):
     root = project.get_project_root(cwd)
-    if root is None:
-        print("Can't find project root")
+    if not root:
+        print(ERR_NOROOT)
         return -1
 
     # TODO change src
