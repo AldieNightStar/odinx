@@ -21,6 +21,9 @@ Usage:
     odinx object src         - Build object files
     odinx shared src         - Build shared library
 
+    odinx generate src       - Run generation for specific src project
+    odinx generate all       - Run generation for all src projects
+
     odinx ols                - Generate ols.json (Odin Language Server json)
     odinx ols src            - Generate ols.json with specific target from specific src
     odinx target             - List of targets
@@ -67,6 +70,11 @@ def dispatch(command: str, args: list[str]):
             print(ERR_NOSRC)
             return -1
         return call_build_command(cwd, src_name=args[0], type='build', release=True, build_mode="shared")
+    elif command == "generate":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_generation_command(cwd, src_name=args[0])
     elif command == "target":
         if len(args) < 2:
             _, _, output = RUN(['odin', 'build', '.', '-target:?'], cwd=cwd)
@@ -149,3 +157,19 @@ def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_
     # Returns 1 when something went wrong
     return 0 if all(code == 0 for code in codes) else -1
 
+def call_generation_command(cwd: Path, src_name: str):
+    root = project.get_project_root(cwd)
+    if not root:
+        print(ERR_NOROOT)
+        return -1
+    
+    all_src_names = project.get_src_names(root) if src_name == "all" else [src_name]
+    all_errors = []
+
+    for src in all_src_names:
+        errors = project.run_code_generation(root, src)
+        all_errors.extend(errors)
+    if errors:
+        for file, line_id, line, code in errors:
+            print(f"[FAILED CODE: {code} at {file.relative_to(root)}:{line_id}] :: {line}")
+    return 0 if len(errors) < 1 else -1

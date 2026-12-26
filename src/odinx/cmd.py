@@ -4,10 +4,11 @@ from pathlib import Path
 import shlex
 import subprocess
 
-
-def RUN(args: list[str], cwd: Path, shell: bool = False):
+def RUN(args: list[str], cwd: Path, shell: bool = False,
+        env: dict[str, str] = {}):
     command_args = _shell_line(args) if shell else args
     res = subprocess.run(command_args, cwd=cwd, shell=shell,
+                         env={**os.environ, **env},
                          capture_output=True, text=True, errors="replace")
     return res.returncode, res.stdout, res.stderr
 
