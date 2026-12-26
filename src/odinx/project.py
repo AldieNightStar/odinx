@@ -24,6 +24,9 @@ PROJECT_JSON = {
     "args": [],
     "targets": {
         "src": ""
+    },
+    "scripts": {
+        "hello": "echo Hello world!"
     }
 }
 
@@ -192,3 +195,11 @@ def get_src_suffix(name: str):
 def generate_ols_profile(src_name: str, target: str):
     osname, arch = target.split("_", 1)
     return {"name": f"profile_{src_name}", "os": osname, "arch": arch, "checker_path": [src_name]}
+
+def get_project_scripts(root: Path):
+    config = read_project_config(root)
+    scripts = config.get('scripts', {})
+    return scripts
+
+def run_project_script(root: Path, script_value: str, args: list[str]):
+    return RUN([script_value, *args], cwd=root, shell=True)

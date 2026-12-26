@@ -6,6 +6,7 @@ from odinx.cmd import RUN
 
 ERR_NOROOT = "Can't find project root"
 ERR_NOSRC = "Please, provide source folder name. For example: \"src\" or \"all\""
+ERR_COMMAND = "Wrong command"
 
 USAGE = """\
 Usage:
@@ -28,7 +29,7 @@ Usage:
 
 def Main(args: list[str]):
     if len(args) < 1 or args[0] in ('-h', '--help'):
-        print(USAGE)
+        print_usage()
         return sys.exit(-1)
     command = args[0]
     code = dispatch(command, args[1:])
@@ -89,8 +90,31 @@ def dispatch(command: str, args: list[str]):
             project.generate_ols(root, src_name=args[0])
             return 0
     else:
-        print("Wrong command")
-    return -1
+        root = project.get_project_root(cwd)
+        if not root:
+            print(ERR_COMMAND)
+            return -1
+        
+        scripts = project.get_project_scripts(root)
+        if command not in scripts:
+            print(ERR_COMMAND)
+            return -1
+
+        code, stdout, stderr = project.run_project_script(root, scripts[command], args)
+        print(stdout)
+        if code != 0:
+            print(stderr)
+        return code
+
+def print_usage():
+    root = project.get_project_root(project.get_cwd())
+    scripts = project.get_project_scripts(root) if root else {}
+    print(USAGE)
+    if scripts:
+        print("\nSCRIPTS:")
+        for script_name, script_action in scripts.items():
+            print(f"    odinx {(script_name + " [args...]"):32} - Runs: {script_action}")
+    print("")
 
 def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_mode=""):
     root = project.get_project_root(cwd)
