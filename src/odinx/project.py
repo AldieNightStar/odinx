@@ -10,7 +10,6 @@ HORIZONTAL_LINE = "*=-="*6
 
 # TODO change
 BUILD_FOLDER = "build"
-BUILD_OUTPUT = f"{BUILD_FOLDER}/application"
 
 PROJECT_CONFIG = "odinproject.json"
 
@@ -103,7 +102,7 @@ def generate_ols(root: Path):
 
 
 def run_build(root: Path, src_name: str, args: list[str], collections: dict[str, str]={}, release=False, type="build", target="") -> tuple[int, str, str]:
-    build_output = (root / BUILD_OUTPUT).resolve()
+    build_output = (root / BUILD_FOLDER / f"build_{remove_src_prefix(src_name)}").resolve()
     make_folder(root, BUILD_FOLDER)
 
     additional_args = [*args]
@@ -144,3 +143,15 @@ def get_target(root: Path, src_name: str):
     config = read_project_config(root)
     targets = config.setdefault('target', {})
     return targets[src_name]
+
+def get_src_names(root: Path) -> list[str]:
+    dirs: list[str] = []
+    for dir in root.iterdir():
+        name = dir.stem
+        if name == "src" or name.startswith("src_"):
+            dirs.append(name)
+    return dirs
+
+def remove_src_prefix(name: str):
+    if name.startswith("src_"): return name[4:]
+    return name

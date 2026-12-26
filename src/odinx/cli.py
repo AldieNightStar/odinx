@@ -5,14 +5,18 @@ from odinx import project
 from odinx.cmd import RUN
 
 ERR_NOROOT = "Can't find project root"
-ERR_NOSRC = "Please, provide source folder name. For example: \"src\""
+ERR_NOSRC = "Please, provide source folder name. For example: \"src\" or \"all\""
 
 USAGE = """\
 Usage:
     odinx init               - Create odin project in this folder
+    
     odinx build src          - Build the src in project
+    odinx build all          - Build all src_* in project
     odinx release src        - Build the src in project as release
+    odinx release all        - Release all src_* in project
     odinx run src            - Run the project
+
     odinx ols                - Generate ols.json (Odin Language Server json)
     odinx target             - List of targets
     odinx target src [name]  - Change target for the src in project
@@ -24,6 +28,8 @@ def Main(args: list[str]):
         return sys.exit(-1)
     command = args[0]
     code = dispatch(command, args[1:])
+    if code != 0:
+        print("Build Failed")
     sys.exit(code)
 
 def dispatch(command: str, args: list[str]):
@@ -74,16 +80,29 @@ def call_build_command(cwd: Path, src_name: str, type:str, release=False):
         print(ERR_NOROOT)
         return -1
 
-    code, stdout, stderr = project.run_configured_build(
-        root,
-        src_name=src_name,
-        type=type,
-        release=release
-    )
-    print(stdout)
-    if code != 0:
-        hor = "~=~"*6
-        print(f"{hor} ERROR {hor}")
-        print(stderr)
-    
-    return code
+    if type == "run" and src_name == "all":
+        print("Can't run all src_* at once")
+        return -1
+
+    src_names = project.get_src_names(root) if src_name == "all"  else [src_name]
+    codes: list[int] = []
+
+    for src in src_names:
+        code, stdout, stderr = project.run_configured_build(
+            root,
+            src_name=src,
+            type=type,
+            release=release
+        )
+        print(stdout)
+        if code != 0:
+            hor = "~=~"*6
+            print(f"{hor} ERROR {hor}")
+            print(stderr)
+
+        codes.append(code)
+
+    # Return 0 when all codes was success
+    # Returns 1 when something went wrong
+    return 0 if all(code == 0 for code in codes) else -1
+
