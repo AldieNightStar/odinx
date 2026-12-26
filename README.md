@@ -27,6 +27,9 @@ Usage:
     "targets": {
         "src": "linux_amd64",
         "src_js": "js_wasm32"
+    },
+    "scripts": {
+        "hello": "echo Hello world!"
     }
 }
 ```
@@ -62,6 +65,24 @@ odinx object src
 
 # Create release shared library
 odinx shared src
+```
+
+# Scripts
+```json
+{
+    // ...
+    "scripts": {
+        "echo": "echo",
+        "generate_code": "python mygenerator",
+        "web_server": "npx serve build"
+    }
+}
+```
+* Then run as `odinx [script]` command
+```bash
+odinx echo Hello!
+odinx generate_code argument1 argument2 ...
+odinx web_server
 ```
 
 # OLS profiles
