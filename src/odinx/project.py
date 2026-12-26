@@ -242,11 +242,8 @@ def run_code_generation(root: Path, src_name: str) -> list[tuple[Path, int, str,
                 break
 
         # Now start script
-        args = shlex.split(line)
-        args_str = "  ".join(args)
-
-        print(f">>> {file.relative_to(root)}:{line_id} ==> {args_str}")
-        code, stdout, stderr = RUN(args, file.parent, shell=True, env={
+        print(f">>> {file.relative_to(root)}:{line_id} ==> {line}")
+        code, stdout, stderr = RUN([line], file.parent, shell=True, env={
             "GEN_FILE": str(file.resolve()),
             "GEN_FILE_LINE_ID": str(line_id),
             "GEN_FILE_LINE": line,
