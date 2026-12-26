@@ -37,11 +37,31 @@ Usage:
 * Add `bin/odinx` to your PATH
     * On windows you should have `git-bash`
 
-# Poject create
+# Create project
 ```bash
 mkdir myproject
 cd myproject
 odinx init
+```
+
+# Build project
+```bash
+# Build all src_* folders with their platforms
+odinx build all
+odinx release all
+
+# Build specific src_* folder
+odinx build src_js
+odinx release src_js
+
+# Run the application
+odinx run src
+
+# Create release object files
+odinx object src
+
+# Create release shared library
+odinx shared src
 ```
 
 # OLS profiles
@@ -53,4 +73,3 @@ odinx ols src_js
 odinx ols src
 ```
 * It will change profile according to the folder platform (Provided by `odinproject.json`)
-
