@@ -6,6 +6,8 @@ import typing
 
 from odinx.cmd import RUN
 
+HORIZONTAL_LINE = "*=-="*6
+
 # TODO change
 BUILD_FOLDER = "build"
 BUILD_OUTPUT = f"{BUILD_FOLDER}/application"
@@ -78,7 +80,10 @@ def make_folder(root: Path, name: str):
     (root / name).mkdir(parents=True, exist_ok=True)
 
 def init_project(root: Path):
-    write_json(root, PROJECT_CONFIG, PROJECT_JSON)
+    project_json = copy.deepcopy(PROJECT_JSON)
+    project_json["name"] = root.stem
+    write_json(root, PROJECT_CONFIG, project_json)
+
     make_folder(root, "src")
     write_file(root, "src/main.odin", MAIN_ODIN_FILE)
     write_file(root, '.gitignore', GITIGNORE)
@@ -103,8 +108,13 @@ def run_build(root: Path, src_name: str, args: list[str], collections: dict[str,
         additional_args.append('-o:speed')
     for colname, colvalue in collections.items():
         additional_args.append(f"-collection:{colname}={colvalue}")
-    
-    return RUN(['odin', type, '.', *additional_args, f"-out:{build_output}"], cwd=root / src_name)
+
+    real_args = ['odin', type, '.', *additional_args, f"-out:{build_output}"]
+    build_str = ' \\\n  '.join(real_args)
+
+    print(f"{HORIZONTAL_LINE} BUILDING...\n\n{build_str}\n\n{HORIZONTAL_LINE}")
+
+    return RUN(real_args, cwd=root / src_name)
 
 def run_configured_build(root: Path, src_name: str, release=False, type="build") -> tuple[int, str, str]:
     config = read_project_config(root)
