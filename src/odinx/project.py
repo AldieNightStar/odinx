@@ -115,13 +115,16 @@ def generate_ols(root: Path, src_name: str | None = None):
         ols["profile"] = f"profile_{src_name}"
     else:
         ols['profile'] = ""
+    print(f"OLS Profile set to \"{ols['profile'] or 'default'}\"")
 
     write_json(root, OLS_NAME, ols)
 
 
-def run_build(root: Path, src_name: str, args: list[str], collections: dict[str, str]={}, release=False, type="build", target="") -> tuple[int, str, str]:
-    build_output = (root / BUILD_FOLDER / f"build_{remove_src_prefix(src_name)}").resolve()
+def run_build(root: Path, src_name: str, args: list[str], collections: dict[str, str]={}, release=False, type="build", target="", build_mode="") -> tuple[int, str, str]:
+    build_output = (root / BUILD_FOLDER / f"build_{get_src_suffix(src_name)}").resolve()
     make_folder(root, BUILD_FOLDER)
+
+    extra_linker_flags: list[str] = []
 
     additional_args = [*args]
     if release:
@@ -130,6 +133,18 @@ def run_build(root: Path, src_name: str, args: list[str], collections: dict[str,
         additional_args.append(f'-target:{target}')
     for colname, colvalue in collections.items():
         additional_args.append(f"-collection:{colname}={colvalue}")
+    if build_mode:
+        additional_args.append(f"-build-mode:{build_mode}")
+
+        # Linux linker flags
+        if build_mode == "shared" and "linux" in target:
+            shared_map_file = Path(f"{build_output}.map")
+            shared_map_file.write_text("{ local: __*; _odin*; main; };")
+            extra_linker_flags.append(f"-Wl,--version-script={shared_map_file}")
+
+    # On linux we add -extra-linker-flags
+    if extra_linker_flags and "linux" in target:
+        additional_args.append(f"-extra-linker-flags:{" ".join(extra_linker_flags)}")
 
     real_args = ['odin', type, '.', *additional_args, f"-out:{build_output}"]
     build_str = ' \\\n  '.join(real_args)
@@ -138,7 +153,7 @@ def run_build(root: Path, src_name: str, args: list[str], collections: dict[str,
 
     return RUN(real_args, cwd=root / src_name)
 
-def run_configured_build(root: Path, src_name: str, release=False, type="build") -> tuple[int, str, str]:
+def run_configured_build(root: Path, src_name: str, release=False, type="build", build_mode="") -> tuple[int, str, str]:
     config = read_project_config(root)
     target = get_targets(root)[src_name]
     return run_build(
@@ -148,7 +163,8 @@ def run_configured_build(root: Path, src_name: str, release=False, type="build")
         collections=config.get("collections", {}),
         type=type,
         release=release,
-        target=target
+        target=target,
+        build_mode=build_mode
     )
 
 def set_target(root: Path, src_name: str, target: str):
@@ -169,7 +185,7 @@ def get_src_names(root: Path) -> list[str]:
             dirs.append(name)
     return dirs
 
-def remove_src_prefix(name: str):
+def get_src_suffix(name: str):
     if name.startswith("src_"): return name[4:]
     return name
 

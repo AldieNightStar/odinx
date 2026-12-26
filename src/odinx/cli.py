@@ -17,6 +17,9 @@ Usage:
     odinx release all        - Release all src_* in project
     odinx run src            - Run the project
 
+    odinx object src         - Build object files
+    odinx shared src         - Build shared library
+
     odinx ols                - Generate ols.json (Odin Language Server json)
     odinx ols src            - Generate ols.json with specific target from specific src
     odinx target             - List of targets
@@ -53,6 +56,16 @@ def dispatch(command: str, args: list[str]):
             print(ERR_NOSRC)
             return -1
         return call_build_command(cwd, src_name=args[0], type='build', release=True)
+    elif command == "shared":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_build_command(cwd, src_name=args[0], type='build', release=True, build_mode="shared")
+    elif command == "object":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_build_command(cwd, src_name=args[0], type='build', release=True, build_mode="shared")
     elif command == "target":
         if len(args) < 2:
             _, _, output = RUN(['odin', 'build', '.', '-target:?'], cwd=cwd)
@@ -79,7 +92,7 @@ def dispatch(command: str, args: list[str]):
         print("Wrong command")
     return -1
 
-def call_build_command(cwd: Path, src_name: str, type:str, release=False):
+def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_mode=""):
     root = project.get_project_root(cwd)
     if not root:
         print(ERR_NOROOT)
@@ -97,7 +110,8 @@ def call_build_command(cwd: Path, src_name: str, type:str, release=False):
             root,
             src_name=src,
             type=type,
-            release=release
+            release=release,
+            build_mode=build_mode
         )
         print(stdout)
         if code != 0:
