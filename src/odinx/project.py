@@ -23,7 +23,9 @@ PROJECT_JSON = {
     "name": "",
     "collections": {},
     "args": [],
-    "target": ""
+    "target": {
+        "src": ""
+    }
 }
 
 OLS_NAME = 'ols.json'
@@ -115,12 +117,13 @@ def run_build(root: Path, src_name: str, args: list[str], collections: dict[str,
     real_args = ['odin', type, '.', *additional_args, f"-out:{build_output}"]
     build_str = ' \\\n  '.join(real_args)
 
-    print(f"{HORIZONTAL_LINE} BUILDING...\n\n{build_str}\n\n{HORIZONTAL_LINE}")
+    print(f"{HORIZONTAL_LINE} BUILDING [{src_name}] ...\n\n{build_str}")
 
     return RUN(real_args, cwd=root / src_name)
 
 def run_configured_build(root: Path, src_name: str, release=False, type="build") -> tuple[int, str, str]:
     config = read_project_config(root)
+    target = get_target(root, src_name)
     return run_build(
         root=root,
         src_name=src_name,
@@ -128,10 +131,16 @@ def run_configured_build(root: Path, src_name: str, release=False, type="build")
         collections=config.get("collections", {}),
         type=type,
         release=release,
-        target=config.get('target', "")
+        target=target
     )
 
-def set_target(root: Path, target: str):
+def set_target(root: Path, src_name: str, target: str):
     config = read_project_config(root)
-    config['target'] = target
+    targets = config.setdefault('target', {})
+    targets[src_name] = target
     write_project_config(root, config)
+
+def get_target(root: Path, src_name: str):
+    config = read_project_config(root)
+    targets = config.setdefault('target', {})
+    return targets[src_name]
