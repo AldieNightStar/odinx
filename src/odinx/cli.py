@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 
-from odinx import gen, project
+from odinx import gen, project, str_util
 from odinx.cmd import RUN
 
 ERR_NOROOT = "Can't find project root"
@@ -57,7 +57,7 @@ def dispatch(command: str, args: list[str]):
         if len(args) < 1:
             print(ERR_NOSRC)
             return -1
-        return call_build_command(cwd, src_name=args[0], type='run')
+        return call_build_command(cwd, src_name=args[0], type='run', capture=False)
     elif command == "release":
         if len(args) < 1:
             print(ERR_NOSRC)
@@ -120,10 +120,7 @@ def dispatch(command: str, args: list[str]):
             print(ERR_COMMAND)
             return -1
 
-        code, stdout, stderr = project.run_project_script(root, scripts[command], args)
-        print(stdout)
-        if code != 0:
-            print(stderr)
+        code, _, _ = project.run_project_script(root, scripts[command], args)
         return code
 
 def print_usage():
@@ -133,10 +130,12 @@ def print_usage():
     if scripts:
         print("\nSCRIPTS:")
         for script_name, script_action in scripts.items():
-            print(f"    odinx {(script_name + " [args...]"):32} - Runs: {script_action}")
+            script_name_stripped = str_util.strip_ending_dots(script_name, 25) + " [args]"
+            script_action_stripped = str_util.strip_ending_dots(script_action, 50)
+            print(f"    odinx {script_name_stripped:32} - Runs: {script_action_stripped}")
     print("")
 
-def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_mode=""):
+def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_mode="", capture=True):
     root = project.get_project_root(cwd)
     if not root:
         print(ERR_NOROOT)
@@ -159,14 +158,15 @@ def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_
             src_name=src,
             type=type,
             release=release,
-            build_mode=build_mode
+            build_mode=build_mode,
+            capture=capture
         )
-        print(stdout)
-        if code != 0:
-            hor = "~=~"*6
-            print(f"{hor} ERROR {hor}")
-            print(stderr)
-
+        if capture:
+            print(stdout)
+            if code != 0:
+                hr = "~=~"*6
+                print(f"{hr} ERROR {hr}")
+                print(stderr)
         codes.append(code)
 
     # Return 0 when all codes was success

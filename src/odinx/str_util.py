@@ -26,3 +26,10 @@ def strip_repo_package_name(package: str):
         raise Exception(ERR_WRONGNAME)
 
     return package
+
+def strip_ending_dots(text: str, size:int, dots="..."):
+    if size < 3:
+        return text
+    if len(text) <= size:
+        return text
+    return text[0:size-len(dots)] + dots

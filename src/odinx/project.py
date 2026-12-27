@@ -156,7 +156,8 @@ def run_build(
         type="build",
         target="",
         build_mode="",
-        extra_args: list[str] = []
+        extra_args: list[str] = [],
+        capture=True,
 ) -> tuple[int, str, str]:
     build_output = (root / BUILD_FOLDER / f"build_{get_src_suffix(src_name)}").resolve()
     make_folder(root, BUILD_FOLDER)
@@ -195,7 +196,7 @@ def run_build(
 
     print(f"{HORIZONTAL_LINE} BUILDING [{src_name}] ...\n\n{build_str}")
 
-    return RUN(real_args, cwd=root / src_name)
+    return RUN(real_args, cwd=root / src_name, capture=capture)
 
 def run_configured_build(
     root: Path,
@@ -204,7 +205,8 @@ def run_configured_build(
     type="build",
     build_mode="",
     override_platform: str|None = None,
-    extra_args: list[str] = []
+    extra_args: list[str] = [],
+    capture=True,
 ) -> tuple[int, str, str]:
     config = read_project_config(root)
     project_name = get_project_name(root)
@@ -228,6 +230,7 @@ def run_configured_build(
         target=target,
         build_mode=build_mode,
         extra_args=extra_args,
+        capture=capture
     )
 
 def set_target(root: Path, src_name: str, target: str):
@@ -262,7 +265,7 @@ def get_project_scripts(root: Path):
     return scripts
 
 def run_project_script(root: Path, script_value: str, args: list[str]):
-    return RUN([script_value, *args], cwd=root, shell=True)
+    return RUN([script_value, *args], cwd=root, shell=True, capture=False)
 
 def get_all_files(root: Path, src_name: str, ext = "odin") -> list[Path]:
     arr = glob.glob(f"{src_name}/**.{ext}", recursive=True, root_dir=root)

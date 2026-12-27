@@ -5,11 +5,11 @@ import shlex
 import subprocess
 
 def RUN(args: list[str], cwd: Path, shell: bool = False,
-        env: dict[str, str] = {}):
+        env: dict[str, str] = {}, capture=True):
     command_args = _shell_line(args) if shell else args
     res = subprocess.run(command_args, cwd=cwd, shell=shell,
                          env={**os.environ, **env},
-                         capture_output=True, text=True, errors="replace")
+                         capture_output=capture, text=True, errors="replace")
     return res.returncode, res.stdout, res.stderr
 
 def _shell_line(args: list[str]) -> str:
