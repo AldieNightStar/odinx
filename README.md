@@ -33,7 +33,10 @@ Usage:
     },
     "scripts": {
         "hello": "echo Hello world!"
-    }
+    },
+    "repos": [
+        "https://github.com/AldieNightStar/Odin_bitset"
+    ]
 }
 ```
 
@@ -112,4 +115,35 @@ GEN_FILE_LINE_ID=14
 GEN_PROJECT_ROOT=.../Dev/odin_test
 GEN_FILE_DIR=.../Dev/odin_test/src
 GEN_PROJECT_NAME=odin_test
+```
+
+# Download repositories
+* You can download `github.com` repository packages
+* Just put them into `odinproject.json->repos` list
+```json
+{
+    // ...
+    "repos": [
+        "https://github.com/AldieNightStar/Odin_bitset"
+    ]
+}
+```
+* Or use shorthand (It's basically the same)
+```json
+{
+    // ...
+    "repos": [
+        "AldieNightStar/Odin_bitset"
+    ]
+}
+```
+* Right now supported only: `github.com`
+* Use from code
+```odin
+import bitset "repos:Odin_bitset"
+
+main :: proc() {
+    bit := bitset.Bits_T{}
+    bitset.set_bit(&bit, 0, 1)
+}
 ```

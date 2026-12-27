@@ -288,7 +288,7 @@ def get_repo_packages(root: Path):
 
 def get_or_download_repo_collection(root: Path, package: str, force = False):
     package = str_util.strip_repo_package_name(package)
-    package_folder_name = package.replace("/", "_").replace(":", "_").replace("@", "_")
+    package_folder_name = package[package.rfind("/")+1:].replace(":", "_").replace("@", "_")
 
     package_folder = get_repo_packages(root) / package_folder_name
 
