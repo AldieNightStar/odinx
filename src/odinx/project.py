@@ -219,6 +219,9 @@ def run_configured_build(
     if is_name_banned(project_name):
         raise Exception(f"Can't build project with that name: {project_name}")
 
+    # Put project into collections
+    collections_set_project_as_collection(root, collections)
+
     # Process repositories to download
     process_repos(root, collections, config.get("repos", []))
 
@@ -354,8 +357,11 @@ def process_repos(root: Path,
                     repos_package_folder=repos_package_folder
                 )
 
-def get_project_name(root: Path):
-    return read_project_config(root).get('name', '') or root.stem
+def get_project_name(root: Path) -> str:
+    name = read_project_config(root).get('name', '') or root.stem
+    if is_name_banned(name):
+        raise Exception(f"Invalid project name: {name}")
+    return name
 
 def is_name_banned(name: str):
     return name in BANNED_NAMES_FOR_PROJECT
@@ -366,3 +372,9 @@ def get_project_src_path(root: Path, src_name: str) -> Path:
 def collections_resolve_full_path(collections: dict[str, str]):
     for name, pathvalue in collections.items():
         collections[name] = str(Path(pathvalue).resolve())
+        if is_name_banned(name):
+            raise Exception(f"Collection cannot have name: \"{name}\". Please, choose different name")
+
+def collections_set_project_as_collection(root: Path, collections: dict[str, str]):
+    name = get_project_name(root)
+    collections[name] = str(root.resolve())

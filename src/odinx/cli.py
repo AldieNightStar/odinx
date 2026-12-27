@@ -44,84 +44,88 @@ def Main(args: list[str]):
     sys.exit(code)
 
 def dispatch(command: str, args: list[str]):
-    cwd = project.get_cwd()
-    if command == "init":
-        project.init_project(cwd)
-        return 0
-    elif command == "build":
-        if len(args) < 1:
-            print(ERR_NOSRC)
-            return -1
-        return call_build_command(cwd, src_name=args[0], type='build')
-    elif command == "run":
-        if len(args) < 1:
-            print(ERR_NOSRC)
-            return -1
-        return call_build_command(cwd, src_name=args[0], type='run', capture=False)
-    elif command == "release":
-        if len(args) < 1:
-            print(ERR_NOSRC)
-            return -1
-        return call_build_command(cwd, src_name=args[0], type='build', release=True)
-    elif command == "shared":
-        if len(args) < 1:
-            print(ERR_NOSRC)
-            return -1
-        return call_build_command(cwd, src_name=args[0], type='build', release=True, build_mode="shared")
-    elif command == "object":
-        if len(args) < 1:
-            print(ERR_NOSRC)
-            return -1
-        return call_build_command(cwd, src_name=args[0], type='build', release=True, build_mode="shared")
-    elif command == "generate":
-        if len(args) < 1:
-            print(ERR_NOSRC)
-            return -1
-        return call_generation_command(cwd, src_name=args[0])
-    elif command == "target":
-        if len(args) < 2:
-            _, _, output = RUN(['odin', 'build', '.', '-target:?'], cwd=cwd)
-            print(output)
-        else:
+    try:
+        cwd = project.get_cwd()
+        if command == "init":
+            project.init_project(cwd)
+            return 0
+        elif command == "build":
+            if len(args) < 1:
+                print(ERR_NOSRC)
+                return -1
+            return call_build_command(cwd, src_name=args[0], type='build')
+        elif command == "run":
+            if len(args) < 1:
+                print(ERR_NOSRC)
+                return -1
+            return call_build_command(cwd, src_name=args[0], type='run', capture=False)
+        elif command == "release":
+            if len(args) < 1:
+                print(ERR_NOSRC)
+                return -1
+            return call_build_command(cwd, src_name=args[0], type='build', release=True)
+        elif command == "shared":
+            if len(args) < 1:
+                print(ERR_NOSRC)
+                return -1
+            return call_build_command(cwd, src_name=args[0], type='build', release=True, build_mode="shared")
+        elif command == "object":
+            if len(args) < 1:
+                print(ERR_NOSRC)
+                return -1
+            return call_build_command(cwd, src_name=args[0], type='build', release=True, build_mode="shared")
+        elif command == "generate":
+            if len(args) < 1:
+                print(ERR_NOSRC)
+                return -1
+            return call_generation_command(cwd, src_name=args[0])
+        elif command == "target":
+            if len(args) < 2:
+                _, _, output = RUN(['odin', 'build', '.', '-target:?'], cwd=cwd)
+                print(output)
+            else:
+                root = project.get_project_root(cwd)
+                if not root:
+                    print(ERR_NOROOT)
+                    return -1
+                project.set_target(root, args[0], args[1])
+            return 0
+        elif command == "ols":
             root = project.get_project_root(cwd)
             if not root:
                 print(ERR_NOROOT)
                 return -1
-            project.set_target(root, args[0], args[1])
-        return 0
-    elif command == "ols":
-        root = project.get_project_root(cwd)
-        if not root:
-            print(ERR_NOROOT)
-            return -1
-        if len(args) < 1:
-            project.generate_ols(root)
-            return 0
+            if len(args) < 1:
+                project.generate_ols(root)
+                return 0
+            else:
+                project.generate_ols(root, src_name=args[0])
+                return 0
+        elif command == "test":
+            root = project.get_project_root(cwd)
+            if not root:
+                print(ERR_NOROOT)
+                return -1
+            if len(args) < 1:
+                print(ERR_NOSRC)
+                return -1
+            return call_test_command(root, args[0], args[1:])
         else:
-            project.generate_ols(root, src_name=args[0])
-            return 0
-    elif command == "test":
-        root = project.get_project_root(cwd)
-        if not root:
-            print(ERR_NOROOT)
-            return -1
-        if len(args) < 1:
-            print(ERR_NOSRC)
-            return -1
-        return call_test_command(root, args[0], args[1:])
-    else:
-        root = project.get_project_root(cwd)
-        if not root:
-            print(ERR_COMMAND)
-            return -1
-        
-        scripts = project.get_project_scripts(root)
-        if command not in scripts:
-            print(ERR_COMMAND)
-            return -1
+            root = project.get_project_root(cwd)
+            if not root:
+                print(ERR_COMMAND)
+                return -1
+            
+            scripts = project.get_project_scripts(root)
+            if command not in scripts:
+                print(ERR_COMMAND)
+                return -1
 
-        code, _, _ = project.run_project_script(root, scripts[command], args)
-        return code
+            code, _, _ = project.run_project_script(root, scripts[command], args)
+            return code
+    except Exception as e:
+        print(f"[!] {e}")
+        return -1
 
 def print_usage():
     root = project.get_project_root(project.get_cwd())
