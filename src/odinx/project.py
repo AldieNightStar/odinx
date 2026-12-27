@@ -308,7 +308,7 @@ def strip_text(message: str, prefixes: list[str]):
 def src_name_exist(root: Path, src_name: str) -> bool:
     return (root / src_name).is_dir()
 
-def get_repo_packages(root: Path):
+def get_repo_package_folder(root: Path):
     repos = root / BUILD_REPOS_FOLDER
     repos.mkdir(parents=True, exist_ok=True)
     return repos
@@ -333,7 +333,7 @@ def process_repos(root: Path,
     if repos_ignore is None:
         repos_ignore = []
     if repos_package_folder is None:
-        repos_package_folder = get_repo_packages(root).resolve()
+        repos_package_folder = get_repo_package_folder(root).resolve()
 
     # Download repositories needed
     if repos:
