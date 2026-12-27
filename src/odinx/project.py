@@ -311,10 +311,7 @@ def get_repo_packages(root: Path):
     repos.mkdir(parents=True, exist_ok=True)
     return repos
 
-def get_or_download_repo_collection(root: Path, package: str, force = False):
-    package = str_util.strip_repo_package_name(package)
-    package_folder_name = package[package.rfind("/")+1:].replace(":", "_").replace("@", "_")
-
+def get_or_download_repo_collection(root: Path, package_folder_name: str, package: str, force = False):
     package_folder = get_repo_packages(root) / package_folder_name
 
     if force or not package_folder.is_dir():
@@ -341,7 +338,7 @@ def process_repos(root: Path,
                 continue
 
             # Download repo or get existing
-            package_folder = get_or_download_repo_collection(root, repo_package)
+            package_folder = get_or_download_repo_collection(root, repo_alias_name, repo_package)
             repos_ignore.append(repo_alias_name)
             collections[repo_alias_name] = str(package_folder)
 

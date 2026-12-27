@@ -108,7 +108,7 @@ odinx ols src
 // + python my_generator.py
 ```
 * Uses `ENV` variables. Example `// + env | grep GEN_`:
-```
+```bash
 GEN_FILE=.../Dev/odin_test/src/main.odin
 GEN_FILE_LINE=env | grep GEN_
 GEN_FILE_LINE_ID=14
@@ -118,21 +118,20 @@ GEN_PROJECT_NAME=odin_test
 ```
 
 # Download repositories
-* You can download `github.com` repository packages
+* You can download `github.com` repository packages, or `.zip` files from web
 * Just put them into `odinproject.json -> repos` list
 ```json
 {
     // ...
     "repos": {
         "bitset": "https://github.com/AldieNightStar/Odin_bitset",
-        "bitset_shorthand": "AldieNightStar/Odin_bitset",
-        "bitset_main": "AldieNightStar/Odin_bitset@main",
-        "bitset_tag": "AldieNightStar/Odin_bitset@tag",
+        "bitset_main": "https://github.com/AldieNightStar/Odin_bitset@main",
+        "bitset_tag": "https://github.com/AldieNightStar/Odin_bitset@tag",
+        "my_web_lib": "https://mysite.com/my/perfect/lib.zip",
     }
 }
 ```
-* Right now supported only: `github.com`
-* Now you can import them as collection
+* Import them as collection
 ```odin
 import b "bitset:bitset_lib"
 
