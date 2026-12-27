@@ -142,6 +142,10 @@ def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_
         print(ERR_NOROOT)
         return -1
 
+    if not project.src_name_exist(root, src_name):
+        print(f"No such src name: {src_name}")
+        return -1
+
     if type == "run" and src_name == "all":
         print("Can't run all src_* at once")
         return -1
@@ -174,6 +178,10 @@ def call_generation_command(cwd: Path, src_name: str):
     if not root:
         print(ERR_NOROOT)
         return -1
+
+    if not project.src_name_exist(root, src_name):
+        print(f"No such src name: {src_name}")
+        return -1
     
     all_src_names = project.get_src_names(root) if src_name == "all" else [src_name]
     all_errors = []
@@ -187,6 +195,10 @@ def call_generation_command(cwd: Path, src_name: str):
     return 0 if len(errors) < 1 else -1
 
 def call_test_command(root: Path, src_name: str, tests: list[str]) -> int:
+    if not project.src_name_exist(root, src_name):
+        print(f"No such src name: {src_name}")
+        return -1
+
     target = project.get_host_platform()
     extra_args = [f"-define:ODIN_TEST_NAMES={','.join(tests)}"] if tests else []
     code, stdout, stderr = project.run_configured_build(root, src_name, type="test", override_platform=target, extra_args=extra_args)

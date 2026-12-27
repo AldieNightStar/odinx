@@ -265,3 +265,6 @@ def strip_text(message: str, prefixes: list[str]):
         if message.startswith(prefix):
             return message[len(prefix):]
     return message
+
+def src_name_exist(root: Path, src_name: str) -> bool:
+    return (root / src_name).is_dir()
