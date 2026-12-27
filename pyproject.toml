@@ -1,7 +1,7 @@
 [project]
 name = "odinx"
 version = "0.1.0"
-description = "Add your description here"
+description = "Odinx build system for odin"
 readme = "README.md"
 authors = [
     { name = "IhorFox", email = "ihor.fox@gmail.com" }
