@@ -76,7 +76,10 @@ def write_json(root: Path, name: str, value: dict):
         return json.dump(value, f, indent=4)
 
 def read_project_config(root: Path) -> dict[str, typing.Any]:
-    return read_json(root, PROJECT_CONFIG)
+    config = read_json(root, PROJECT_CONFIG)
+    collections = config.setdefault("collections", {})
+    collections_resolve_full_path(collections)
+    return config
 
 def write_project_config(root: Path, config: dict):
     write_json(root, PROJECT_CONFIG, config)
@@ -359,3 +362,7 @@ def is_name_banned(name: str):
 
 def get_project_src_path(root: Path, src_name: str) -> Path:
     return (root / src_name).resolve()
+
+def collections_resolve_full_path(collections: dict[str, str]):
+    for name, pathvalue in collections.items():
+        collections[name] = str(Path(pathvalue).resolve())
