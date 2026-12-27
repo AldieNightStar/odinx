@@ -129,11 +129,14 @@ GEN_PROJECT_NAME=odin_test
 }
 ```
 * Or use shorthand (It's basically the same)
+    * Also supports `@tag` and `@branch`
 ```json
 {
     // ...
     "repos": [
-        "AldieNightStar/Odin_bitset"
+        "AldieNightStar/Odin_bitset",
+        "AldieNightStar/Odin_bitset@main",
+        "AldieNightStar/Odin_bitset@tag",
     ]
 }
 ```
