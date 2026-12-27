@@ -64,6 +64,8 @@ def get_cwd():
 
 def read_json(root: Path, name: str) -> dict[str, typing.Any]:
     json_file = (root / name).resolve()
+    if not json_file.exists():
+        return {}
     with open(json_file, 'r') as f:
         return json.load(f)
 
@@ -297,9 +299,36 @@ def get_or_download_repo_collection(root: Path, package: str, force = False):
             raise Exception(f"Wasn't able to download package {package}")
     return package_folder
 
-def process_repos(root: Path, collections: dict[str, str], repos: list[str]):
+def process_repos(root: Path,
+                  collections: dict[str, str],
+                  repos: list[str],
+                  repos_ignore: list[str] | None=None,
+                  repos_package_folder: Path | None = None):
+    if repos_ignore is None:
+        repos_ignore = []
+    if repos_package_folder is None:
+        repos_package_folder = get_repo_packages(root).resolve()
+
     # Download repositories needed
     if repos:
-        collections['repos'] = str(get_repo_packages(root).resolve())
+        collections['repos'] = str(repos_package_folder)
         for repo_package in repos:
-            get_or_download_repo_collection(root, repo_package)
+            # Ignore already processed
+            if repo_package in repos_ignore:
+                continue
+
+            # Download repo or get existing
+            local_package_folder = get_or_download_repo_collection(root, repo_package)
+            repos_ignore.append(repo_package)
+
+            # Try process deeper dependencies
+            local_package_config = read_project_config(local_package_folder)
+            if local_package_config:
+                process_repos(
+                    root=local_package_folder,
+                    # TODO: Right now we use same as root collections (Ignoring subpackages)
+                    collections=collections,
+                    repos=local_package_config.get('repos', []),
+                    repos_ignore=repos_ignore,
+                    repos_package_folder=repos_package_folder
+                )
