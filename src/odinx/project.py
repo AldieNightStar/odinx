@@ -1,6 +1,5 @@
 import copy
 import glob
-import io
 import json
 import os
 from pathlib import Path
@@ -8,12 +7,14 @@ import re
 import typing
 import platform
 
+from odinx import repos, str_util
 from odinx.cmd import RUN
 
 HORIZONTAL_LINE = "*=-="*6
 
 # TODO change
 BUILD_FOLDER = "build"
+BUILD_REPOS_FOLDER = "build/repos"
 
 PROJECT_CONFIG = "odinproject.json"
 
@@ -31,7 +32,8 @@ PROJECT_JSON = {
     },
     "scripts": {
         "hello": "echo Hello world!"
-    }
+    },
+    "repos": []
 }
 
 OLS_NAME = 'ols.json'
@@ -103,10 +105,14 @@ def init_project(root: Path):
 
 def generate_ols(root: Path, src_name: str | None = None):
     config = read_project_config(root)
+    collections = config.get('collections', {})
+
+    # Download and add repositories
+    process_repos(root, collections, config.get("repos", []))
 
     ols = copy.deepcopy(OLS_JSON)
     ols_collections = typing.cast(list[dict], ols.setdefault('collections', []))
-    for colname, colvalue in config.get('collections', {}).items():
+    for colname, colvalue in collections.items():
         ols_collections.append({"name": colname, "path": colvalue})
 
     # Profiles
@@ -189,11 +195,17 @@ def run_configured_build(
 ) -> tuple[int, str, str]:
     config = read_project_config(root)
     target = override_platform if override_platform else get_targets(root)[src_name]
+    collections = config.get("collections", {})
+
+    # Process repositories to download
+    process_repos(root, collections, config.get("repos", []))
+
+    # Run the build
     return run_build(
         root=root,
         src_name=src_name,
         args=config.get('args', []),
-        collections=config.get("collections", {}),
+        collections=collections,
         type=type,
         release=release,
         target=target,
@@ -268,3 +280,26 @@ def strip_text(message: str, prefixes: list[str]):
 
 def src_name_exist(root: Path, src_name: str) -> bool:
     return (root / src_name).is_dir()
+
+def get_repo_packages(root: Path):
+    repos = root / BUILD_REPOS_FOLDER
+    repos.mkdir(parents=True, exist_ok=True)
+    return repos
+
+def get_or_download_repo_collection(root: Path, package: str, force = False):
+    package = str_util.strip_repo_package_name(package)
+    package_folder_name = package.replace("/", "_").replace(":", "_").replace("@", "_")
+
+    package_folder = get_repo_packages(root) / package_folder_name
+
+    if force or not package_folder.is_dir():
+        if not repos.download_repo(package, package_folder):
+            raise Exception(f"Wasn't able to download package {package}")
+    return package_folder
+
+def process_repos(root: Path, collections: dict[str, str], repos: list[str]):
+    # Download repositories needed
+    if repos:
+        collections['repos'] = str(get_repo_packages(root).resolve())
+        for repo_package in repos:
+            get_or_download_repo_collection(root, repo_package)
