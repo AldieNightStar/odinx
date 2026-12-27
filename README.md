@@ -119,7 +119,7 @@ GEN_PROJECT_NAME=odin_test
 
 # Download repositories
 * You can download `github.com` repository packages
-* Just put them into `odinproject.json->repos` list
+* Just put them into `odinproject.json -> repos` list
 ```json
 {
     // ...
@@ -132,12 +132,12 @@ GEN_PROJECT_NAME=odin_test
 }
 ```
 * Right now supported only: `github.com`
-* Use from code
+* Now you can import them as collection
 ```odin
-import bitset "repos:Odin_bitset"
+import b "bitset:bitset_lib"
 
 main :: proc() {
-    bit := bitset.Bits_T{}
+    bit := b.Bits_T{}
     bitset.set_bit(&bit, 0, 1)
 }
 ```
