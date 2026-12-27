@@ -189,7 +189,6 @@ def run_build(
             shared_map_file = Path(f"{build_output}.map")
             shared_map_file.write_text("{ local: __*; _odin*; main; };")
             extra_linker_flags.append(f"-Wl,--version-script={shared_map_file}")
-            shared_map_file.unlink()
 
     # On linux we add -extra-linker-flags
     if extra_linker_flags and "linux" in target:
