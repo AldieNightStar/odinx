@@ -78,7 +78,7 @@ def write_json(root: Path, name: str, value: dict):
 def read_project_config(root: Path) -> dict[str, typing.Any]:
     config = read_json(root, PROJECT_CONFIG)
     collections = config.setdefault("collections", {})
-    collections_resolve_full_path(collections)
+    collections_resolve_full_path(root, collections)
     return config
 
 def write_project_config(root: Path, config: dict):
@@ -368,9 +368,9 @@ def is_name_banned(name: str):
 def get_project_src_path(root: Path, src_name: str) -> Path:
     return (root / src_name).resolve()
 
-def collections_resolve_full_path(collections: dict[str, str]):
+def collections_resolve_full_path(root: Path, collections: dict[str, str]):
     for name, pathvalue in collections.items():
-        collections[name] = str(Path(pathvalue).resolve())
+        collections[name] = str((root / pathvalue).resolve())
         if is_name_banned(name):
             raise Exception(f"Collection cannot have name: \"{name}\". Please, choose different name")
 
