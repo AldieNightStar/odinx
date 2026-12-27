@@ -201,6 +201,7 @@ def call_test_command(root: Path, src_name: str, tests: list[str]) -> int:
             print("~="*32)
             for file, line, test_name, message in errors:
                 # ("main.odin", 17, "test2", "runtime assertion: ok2")
-                print(f"{src_name} // {file}:{line} [{test_name}]  ==>  {message}")
+                print(f"❌ {src_name} // {file}:{line} [{test_name}]  ==>  {message}")
+            print("~="*32)
 
     return code
