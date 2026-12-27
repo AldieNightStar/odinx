@@ -4,8 +4,9 @@ import io
 import json
 import os
 from pathlib import Path
-import shlex
+import re
 import typing
+import platform
 
 from odinx.cmd import RUN
 
@@ -51,6 +52,10 @@ main :: proc() {
     fmt.println("Hello odin")
 }
 """
+
+MESSAGE_PATTERN_FAIL_TEST = re.compile(r"\[(?:FATAL|ERROR)\s*\] --- \[[^\]]*\] \[(.+?):(\d+):(\w+)\(\)\] (.*)")
+MESSAGE_PATTERN_FAIL_TEST_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+MESSAGE_FAIL_PREFIXES = ["runtime assertion:"]
 
 def get_cwd():
     return Path(os.getcwd())
@@ -126,15 +131,27 @@ def generate_ols(root: Path, src_name: str | None = None):
     write_json(root, OLS_NAME, ols)
 
 
-def run_build(root: Path, src_name: str, args: list[str], collections: dict[str, str]={}, release=False, type="build", target="", build_mode="") -> tuple[int, str, str]:
+def run_build(
+        root: Path, src_name: str, args: list[str],
+        collections: dict[str, str]={},
+        release=False,
+        type="build",
+        target="",
+        build_mode="",
+        extra_args: list[str] = []
+) -> tuple[int, str, str]:
     build_output = (root / BUILD_FOLDER / f"build_{get_src_suffix(src_name)}").resolve()
     make_folder(root, BUILD_FOLDER)
 
     extra_linker_flags: list[str] = []
 
-    additional_args = [*args]
+    additional_args = [*args, *extra_args]
     if release:
         additional_args.append('-o:speed')
+    else:
+        additional_args.append('-debug')
+        additional_args.append('-keep-executable')
+
     if len(target) > 0:
         additional_args.append(f'-target:{target}')
     for colname, colvalue in collections.items():
@@ -159,9 +176,17 @@ def run_build(root: Path, src_name: str, args: list[str], collections: dict[str,
 
     return RUN(real_args, cwd=root / src_name)
 
-def run_configured_build(root: Path, src_name: str, release=False, type="build", build_mode="") -> tuple[int, str, str]:
+def run_configured_build(
+    root: Path,
+    src_name: str,
+    release=False,
+    type="build",
+    build_mode="",
+    override_platform: str|None = None,
+    extra_args: list[str] = []
+) -> tuple[int, str, str]:
     config = read_project_config(root)
-    target = get_targets(root)[src_name]
+    target = override_platform if override_platform else get_targets(root)[src_name]
     return run_build(
         root=root,
         src_name=src_name,
@@ -170,7 +195,8 @@ def run_configured_build(root: Path, src_name: str, release=False, type="build",
         type=type,
         release=release,
         target=target,
-        build_mode=build_mode
+        build_mode=build_mode,
+        extra_args=extra_args,
     )
 
 def set_target(root: Path, src_name: str, target: str):
@@ -210,3 +236,30 @@ def run_project_script(root: Path, script_value: str, args: list[str]):
 def get_all_files(root: Path, src_name: str, ext = "odin") -> list[Path]:
     arr = glob.glob(f"{src_name}/**.{ext}", recursive=True, root_dir=root)
     return [Path(file).resolve() for file in arr]
+
+def get_host_platform() -> str:
+    os_name = platform.system().lower()  # linux, windows, darwin
+    machine = platform.machine().lower()
+    arch = machine
+    if machine == "x86_64":
+        arch = "amd64"
+    elif machine == "aarch64":
+        arch = "arm64"
+    return f"{os_name}_{arch}"
+
+def get_test_fails(output: str) -> list[tuple[str, int, str, str]]:
+    # Return example:
+    #   ("main.odin", 17, "test2", "runtime assertion: ok2")
+    fails = []
+    clean = MESSAGE_PATTERN_FAIL_TEST_ANSI.sub("", output)
+    for match in MESSAGE_PATTERN_FAIL_TEST.finditer(clean):
+        file, line, proc, msg = match.groups()
+        msg = strip_text(msg, MESSAGE_FAIL_PREFIXES)
+        fails.append((file, int(line), proc, msg))
+    return fails
+
+def strip_text(message: str, prefixes: list[str]):
+    for prefix in prefixes:
+        if message.startswith(prefix):
+            return message[len(prefix):]
+    return message
