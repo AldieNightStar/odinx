@@ -112,6 +112,7 @@ def generate_ols(root: Path, src_name: str | None = None):
     # Profiles
     ols_profiles = typing.cast(list[dict], ols.setdefault("profiles", []))
     targets = get_targets(root)
+    current_target = targets.get(src_name)
     profile_names: list[str] = []
     for src in get_src_names(root):
         target = targets.get(src, "")
@@ -124,9 +125,10 @@ def generate_ols(root: Path, src_name: str | None = None):
     # Current profile
     if src_name and f"profile_{src_name}" in profile_names:
         ols["profile"] = f"profile_{src_name}"
+        ols['checker_args'] = f"-target:{current_target}"
     else:
         ols['profile'] = ""
-    print(f"OLS Profile set to \"{ols['profile'] or 'default'}\"")
+    print(f"OLS Profile set to \"{ols['profile'] or 'default'}\" and target: {current_target or "default"}")
 
     write_json(root, OLS_NAME, ols)
 
