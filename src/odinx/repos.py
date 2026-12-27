@@ -12,13 +12,13 @@ GITHUB_SITE = "github.com"
 GITHUB_SITE_SUFFIX = ".com/"
 
 def download_repo(package: str, target: Path) -> bool:
-    if _is_github_repo(package):
+    if _is_web_zip(package):
+        return _download_and_unpack(package, target) is not None
+    elif _is_github_repo(package):
         zip_url = _get_zip_url_github(package)
         if zip_url is None:
             return False
         return _download_and_unpack(zip_url, target) is not None
-    elif _is_web_zip(package):
-        return _download_and_unpack(package, target) is not None
     else:
         raise Exception(f"This repo package \"{package}\" is not supported")
 
@@ -55,15 +55,25 @@ def _download_and_unpack(url: str, target: Path) -> Path | None:
         with zipfile.ZipFile(tmp) as archive:
             members = archive.infolist()
             if not members:
-                raise Exception("Zip is empty")
+                return None
+
+            prefix = _zip_get_members_prefix(members)
 
             for member in members:
                 # "package-3.0.0/src/app.py" -> "src/app.py"
-                member.filename = member.filename.partition("/")[2]
+                member.filename = member.filename.removeprefix(prefix)
                 if member.filename:
                     archive.extract(member, target)
 
     return target
+
+
+def _zip_get_members_prefix(members: list[zipfile.ZipInfo]) -> str:
+    """Return "folder/" if everything is inside that one folder, else ""."""
+    first = members[0].filename.partition("/")[0] + "/"
+    if all(member.filename.startswith(first) for member in members):
+        return first
+    return ""
 
 def _is_web_zip(package: str) -> bool:
     return package.startswith("http") and "//" in package[0:8] and package.endswith(".zip")

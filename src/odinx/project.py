@@ -316,7 +316,11 @@ def get_repo_packages(root: Path):
 def get_or_download_repo_collection(root: Path, package_folder_name: str, package: str, force = False):
     package_folder = get_repo_packages(root) / package_folder_name
 
-    if force or not package_folder.is_dir():
+    # When force, then remove older
+    if force and package_folder.is_dir():
+        package_folder.rmdir()
+
+    if not package_folder.is_dir():
         if not repos.download_repo(package, package_folder):
             raise Exception(f"Wasn't able to download package {package}")
     return package_folder.resolve()
