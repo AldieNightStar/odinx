@@ -21,6 +21,7 @@ PROJECT_CONFIG = "odinproject.json"
 GITIGNORE = """\
 .vscode
 build
+ols.json
 """
 
 PROJECT_JSON = {
@@ -116,6 +117,7 @@ def init_project(root: Path):
 def generate_ols(root: Path, src_name: str | None = None):
     config = read_project_config(root)
     collections = config.get('collections', {})
+    collections_set_project_as_collection(root, collections)
 
     # Download and add repositories
     process_repos(root, collections, config.get("repos", {})) 
