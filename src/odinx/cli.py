@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 
-from odinx import project
+from odinx import gen, project
 from odinx.cmd import RUN
 
 ERR_NOROOT = "Can't find project root"
@@ -167,7 +167,7 @@ def call_generation_command(cwd: Path, src_name: str):
     all_errors = []
 
     for src in all_src_names:
-        errors = project.run_code_generation(root, src)
+        errors = gen.run_code_generation(root, src)
         all_errors.extend(errors)
     if errors:
         for file, line_id, line, code in errors:
