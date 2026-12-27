@@ -34,9 +34,9 @@ Usage:
     "scripts": {
         "hello": "echo Hello world!"
     },
-    "repos": [
-        "https://github.com/AldieNightStar/Odin_bitset"
-    ]
+    "repos": {
+        "bitset": "https://github.com/AldieNightStar/Odin_bitset"
+    }
 }
 ```
 
@@ -123,21 +123,12 @@ GEN_PROJECT_NAME=odin_test
 ```json
 {
     // ...
-    "repos": [
-        "https://github.com/AldieNightStar/Odin_bitset"
-    ]
-}
-```
-* Or use shorthand (It's basically the same)
-    * Also supports `@tag` and `@branch`
-```json
-{
-    // ...
-    "repos": [
-        "AldieNightStar/Odin_bitset",
-        "AldieNightStar/Odin_bitset@main",
-        "AldieNightStar/Odin_bitset@tag",
-    ]
+    "repos": {
+        "bitset": "https://github.com/AldieNightStar/Odin_bitset",
+        "bitset_shorthand": "AldieNightStar/Odin_bitset",
+        "bitset_main": "AldieNightStar/Odin_bitset@main",
+        "bitset_tag": "AldieNightStar/Odin_bitset@tag",
+    }
 }
 ```
 * Right now supported only: `github.com`

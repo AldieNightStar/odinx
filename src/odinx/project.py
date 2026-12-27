@@ -12,7 +12,7 @@ from odinx.cmd import RUN
 from odinx.str_util import HORIZONTAL_LINE
 
 BUILD_FOLDER = "build"
-BUILD_REPOS_FOLDER = "build/repos"
+BUILD_REPOS_FOLDER = f"{BUILD_FOLDER}/repos"
 
 BANNED_NAMES_FOR_PROJECT = ["test", "core", "std", "fmt", "odin", "odinx", "repo", "vendor"]
 
@@ -33,7 +33,7 @@ PROJECT_JSON = {
     "scripts": {
         "hello": "echo Hello world!"
     },
-    "repos": []
+    "repos": {}
 }
 
 OLS_NAME = 'ols.json'
@@ -118,7 +118,7 @@ def generate_ols(root: Path, src_name: str | None = None):
     collections = config.get('collections', {})
 
     # Download and add repositories
-    process_repos(root, collections, config.get("repos", []))
+    process_repos(root, collections, config.get("repos", {})) 
 
     ols = copy.deepcopy(OLS_JSON)
     ols_collections = typing.cast(list[dict], ols.setdefault('collections', []))
@@ -222,7 +222,7 @@ def run_configured_build(
     collections_set_project_as_collection(root, collections)
 
     # Process repositories to download
-    process_repos(root, collections, config.get("repos", []))
+    process_repos(root, collections, config.get("repos", {}))
 
     # Run the build
     return run_build(
@@ -320,12 +320,12 @@ def get_or_download_repo_collection(root: Path, package: str, force = False):
     if force or not package_folder.is_dir():
         if not repos.download_repo(package, package_folder):
             raise Exception(f"Wasn't able to download package {package}")
-    return package_folder
+    return package_folder.resolve()
 
 def process_repos(root: Path,
                   collections: dict[str, str],
-                  repos: list[str],
-                  repos_ignore: list[str] | None=None,
+                  repos: dict[str, str],
+                  repos_ignore: list[str] | None=None, # repo alias names
                   repos_package_folder: Path | None = None):
     if repos_ignore is None:
         repos_ignore = []
@@ -335,23 +335,24 @@ def process_repos(root: Path,
     # Download repositories needed
     if repos:
         collections['repos'] = str(repos_package_folder)
-        for repo_package in repos:
+        for repo_alias_name, repo_package in repos.items():
             # Ignore already processed
-            if repo_package in repos_ignore:
+            if repo_alias_name in repos_ignore:
                 continue
 
             # Download repo or get existing
-            local_package_folder = get_or_download_repo_collection(root, repo_package)
-            repos_ignore.append(repo_package)
+            package_folder = get_or_download_repo_collection(root, repo_package)
+            repos_ignore.append(repo_alias_name)
+            collections[repo_alias_name] = str(package_folder)
 
             # Try process deeper dependencies
-            local_package_config = read_project_config(local_package_folder)
-            if local_package_config:
+            package_config = read_project_config(package_folder)
+            if package_config:
                 process_repos(
-                    root=local_package_folder,
+                    root=package_folder,
                     # TODO: Right now we use same as root collections (Ignoring subpackages)
                     collections=collections,
-                    repos=local_package_config.get('repos', []),
+                    repos=package_config.get('repos', {}),
                     repos_ignore=repos_ignore,
                     repos_package_folder=repos_package_folder
                 )
