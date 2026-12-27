@@ -343,6 +343,9 @@ def process_repos(root: Path,
             if repo_alias_name in repos_ignore:
                 continue
 
+            if is_name_banned(repo_alias_name):
+                raise Exception(f"Repo name alias for \"{repo_alias_name}\" is not correct")
+
             # Download repo or get existing
             package_folder = get_or_download_repo_collection(repos_package_folder, repo_alias_name, repo_package)
             repos_ignore.append(repo_alias_name)
