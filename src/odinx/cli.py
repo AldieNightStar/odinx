@@ -3,6 +3,7 @@ import sys
 
 from odinx import gen, project, str_util
 from odinx.cmd import RUN
+from odinx.str_util import HORIZONTAL_LINE, HORIZONTAL_LINE_LONG
 
 ERR_NOROOT = "Can't find project root"
 ERR_NOSRC = "Please, provide source folder name. For example: \"src\" or \"all\""
@@ -168,8 +169,7 @@ def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_
         if capture:
             print(stdout)
             if code != 0:
-                hr = "~=~"*6
-                print(f"{hr} ERROR {hr}")
+                print(f"{HORIZONTAL_LINE} ERROR {HORIZONTAL_LINE}")
                 print(stderr)
         codes.append(code)
 
@@ -206,7 +206,7 @@ def call_test_command(root: Path, src_name: str, tests: list[str]) -> int:
     target = project.get_host_platform()
     extra_args = [f"-define:ODIN_TEST_NAMES={','.join(tests)}"] if tests else []
     code, stdout, stderr = project.run_configured_build(root, src_name, type="test", override_platform=target, extra_args=extra_args)
-    print("~+"*32)
+    print(HORIZONTAL_LINE_LONG)
     print(stdout)
     print(stderr)
 
@@ -214,10 +214,10 @@ def call_test_command(root: Path, src_name: str, tests: list[str]) -> int:
         output = stdout + stderr
         errors = project.get_test_fails(output)
         if errors:
-            print("~="*32)
+            print(HORIZONTAL_LINE_LONG)
             for file, line, test_name, message in errors:
                 # ("main.odin", 17, "test2", "runtime assertion: ok2")
                 print(f"❌ {src_name} // {file}:{line} [{test_name}]  ==>  {message}")
-            print("~="*32)
+            print(HORIZONTAL_LINE_LONG)
 
     return code

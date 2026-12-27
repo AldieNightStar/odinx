@@ -9,8 +9,7 @@ import platform
 
 from odinx import repos, str_util
 from odinx.cmd import RUN
-
-HORIZONTAL_LINE = "*=-="*6
+from odinx.str_util import HORIZONTAL_LINE
 
 BUILD_FOLDER = "build"
 BUILD_REPOS_FOLDER = "build/repos"

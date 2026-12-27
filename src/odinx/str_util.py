@@ -1,3 +1,6 @@
+HORIZONTAL_LINE = "~=~*"*10
+HORIZONTAL_LINE_LONG = "~=~*"*20
+
 ERR_NOSLASH = "Package should have at least one slash '/' and not start with 'http(s)://'"
 ERR_WRONGNAME = "Package has wrong name. Make sure you specified it correctly. Example: AldieNightstar/packageName"
 
