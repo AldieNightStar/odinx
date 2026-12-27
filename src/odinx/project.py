@@ -12,9 +12,10 @@ from odinx.cmd import RUN
 
 HORIZONTAL_LINE = "*=-="*6
 
-# TODO change
 BUILD_FOLDER = "build"
 BUILD_REPOS_FOLDER = "build/repos"
+
+BANNED_NAMES_FOR_PROJECT = ["test", "core", "std", "fmt", "odin", "odinx", "repo", "vendor"]
 
 PROJECT_CONFIG = "odinproject.json"
 
@@ -97,8 +98,13 @@ def make_folder(root: Path, name: str):
     (root / name).mkdir(parents=True, exist_ok=True)
 
 def init_project(root: Path):
+    project_name = root.stem
+
+    if is_name_banned(project_name):
+        raise Exception(f"Project name \"{project_name}\" is invalid. Use different")
+
     project_json = copy.deepcopy(PROJECT_JSON)
-    project_json["name"] = root.stem
+    project_json["name"] = project_name
     write_json(root, PROJECT_CONFIG, project_json)
 
     make_folder(root, "src")
@@ -142,7 +148,9 @@ def generate_ols(root: Path, src_name: str | None = None):
 
 
 def run_build(
-        root: Path, src_name: str, args: list[str],
+        root: Path,
+        src_name: str,
+        args: list[str],
         collections: dict[str, str]={},
         release=False,
         type="build",
@@ -152,6 +160,9 @@ def run_build(
 ) -> tuple[int, str, str]:
     build_output = (root / BUILD_FOLDER / f"build_{get_src_suffix(src_name)}").resolve()
     make_folder(root, BUILD_FOLDER)
+
+    # Copy collections
+    collections = collections.copy()
 
     extra_linker_flags: list[str] = []
 
@@ -196,8 +207,12 @@ def run_configured_build(
     extra_args: list[str] = []
 ) -> tuple[int, str, str]:
     config = read_project_config(root)
+    project_name = get_project_name(root)
     target = override_platform if override_platform else get_targets(root)[src_name]
     collections = config.get("collections", {})
+
+    if is_name_banned(project_name):
+        raise Exception(f"Can't build project with that name: {project_name}")
 
     # Process repositories to download
     process_repos(root, collections, config.get("repos", []))
@@ -332,3 +347,12 @@ def process_repos(root: Path,
                     repos_ignore=repos_ignore,
                     repos_package_folder=repos_package_folder
                 )
+
+def get_project_name(root: Path):
+    return read_project_config(root).get('name', '') or root.stem
+
+def is_name_banned(name: str):
+    return name in BANNED_NAMES_FOR_PROJECT
+
+def get_project_src_path(root: Path, src_name: str) -> Path:
+    return (root / src_name).resolve()
