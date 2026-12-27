@@ -377,3 +377,6 @@ def collections_resolve_full_path(collections: dict[str, str]):
 def collections_set_project_as_collection(root: Path, collections: dict[str, str]):
     name = get_project_name(root)
     collections[name] = str(root.resolve())
+
+def is_empty(root: Path):
+    return len([f for f in root.iterdir() if f.is_file()]) == 0

@@ -48,8 +48,12 @@ def dispatch(command: str, args: list[str]):
     try:
         cwd = project.get_cwd()
         if command == "init":
-            project.init_project(cwd)
-            return 0
+            if project.is_empty(cwd):
+                project.init_project(cwd)
+                return 0
+            else:
+                print("Please init in empty folder")
+                return -1
         elif command == "build":
             if len(args) < 1:
                 print(ERR_NOSRC)
