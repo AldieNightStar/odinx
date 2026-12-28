@@ -196,7 +196,8 @@ def run_build(
         capture=True,
         test_names: list[str] = [],
         keep_executable: bool = False,
-        build_as_folder=False
+        build_as_folder=False,
+        single_module=False
 ) -> tuple[int, str, str]:
     build_args = build_prepare_args(
         root=root,
@@ -209,6 +210,7 @@ def run_build(
         test_names=test_names,
         keep_executable=keep_executable,
         build_as_folder=build_as_folder,
+        single_module=single_module,
     )
     real_args = ['odin', build_type, '.', *build_args]
     print_args(f"BUILDING [{src_name}]", real_args)
@@ -231,7 +233,8 @@ def run_configured_build(
     capture=True,
     test_names: list[str] = [],
     keep_executable=False,
-    build_as_folder=False
+    build_as_folder=False,
+    single_module=False,
 ) -> tuple[int, str, str]:
     config = read_project_config(root)
     project_name = get_project_name(root)
@@ -261,6 +264,7 @@ def run_configured_build(
         test_names=test_names,
         keep_executable=keep_executable,
         build_as_folder=build_as_folder,
+        single_module=single_module
     )
 
 def build_prepare_args(
@@ -273,7 +277,8 @@ def build_prepare_args(
     build_mode: str,
     test_names: list[str],
     keep_executable: bool = False,
-    build_as_folder=False
+    build_as_folder=False,
+    single_module=False,
 ) -> list[str]:
     make_folder(root, BUILD_FOLDER)
     build_output = build_get_output_file(root, src_name, build_as_folder)
@@ -289,6 +294,9 @@ def build_prepare_args(
     else:
         additional_args.append('-debug')
         if keep_executable: additional_args.append('-keep-executable')
+
+    if single_module:
+        additional_args.append("-use-single-module")
 
     build_append_collection_args(collections, additional_args)
 

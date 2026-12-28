@@ -192,7 +192,8 @@ def call_build_command(cwd: Path, src_name: str, build_type:str, release=False, 
             build_mode=build_mode,
             capture=capture,
             keep_executable=keep_executable,
-            build_as_folder=build_as_folder
+            build_as_folder=build_as_folder,
+            single_module=True,
         )
         if capture:
             print(stdout)
