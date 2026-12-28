@@ -155,10 +155,22 @@ def run_doc(root: Path, src_name: str, specific_name: str | None) -> tuple[int, 
     additional_args: list[str] = []
 
     if specific_name:
-        spec = (root / src_name / specific_name).resolve()
-        if spec.is_file():
-            additional_args.append("-file")
-        additional_args.append(specific_name)
+        spec_file_path = (root / src_name / specific_name).resolve()
+        spec_file_path_suffixed = Path(f"{spec_file_path}.odin").resolve()
+
+        if spec_file_path.is_file():
+            additional_args.append(str(spec_file_path))
+            additional_args.append('-file')
+        elif spec_file_path.is_dir():
+            additional_args.append(str(spec_file_path))
+        elif spec_file_path_suffixed.is_file():
+            additional_args.append(str(spec_file_path_suffixed))
+            additional_args.append('-file')
+        else:
+            print(f"Invalid name for documentation file or folder: {specific_name}")
+            return -1, "", ""
+    else:
+        additional_args.append('.')
 
     # Read and setup collections
     config = read_project_config(root)
@@ -167,7 +179,7 @@ def run_doc(root: Path, src_name: str, specific_name: str | None) -> tuple[int, 
 
     build_append_collection_args(collections, additional_args)
 
-    real_args = ['odin', 'doc', '.', *additional_args]
+    real_args = ['odin', 'doc', *additional_args]
     print_args(f"DOCUMENTATION [{src_name}]", real_args)
 
     return RUN(real_args, root / src_name, capture=False)
