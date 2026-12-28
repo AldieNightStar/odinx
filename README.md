@@ -14,6 +14,7 @@ Usage:
 
     odinx object src          - Build object files
     odinx shared src          - Build shared library
+    odinx llvm src            - Build llvm-ir *.ll files
 
     odinx generate src        - Run generation for specific src project
     odinx generate all        - Run generation for all src projects
