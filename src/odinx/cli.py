@@ -165,7 +165,7 @@ def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_
         code, stdout, stderr = project.run_configured_build(
             root,
             src_name=src,
-            type=type,
+            build_type=type,
             release=release,
             build_mode=build_mode,
             capture=capture
@@ -208,8 +208,7 @@ def call_test_command(root: Path, src_name: str, tests: list[str]) -> int:
         return -1
 
     target = project.get_host_platform()
-    extra_args = [f"-define:ODIN_TEST_NAMES={','.join(tests)}"] if tests else []
-    code, stdout, stderr = project.run_configured_build(root, src_name, type="test", override_platform=target, extra_args=extra_args)
+    code, stdout, stderr = project.run_configured_build(root, src_name, build_type="test", override_platform=target, test_names=tests)
     print(HORIZONTAL_LINE_LONG)
     print(stdout)
     print(stderr)

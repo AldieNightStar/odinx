@@ -130,12 +130,13 @@ def generate_ols(root: Path, src_name: str | None = None):
     # Profiles
     ols_profiles = typing.cast(list[dict], ols.setdefault("profiles", []))
     targets = get_targets(root)
-    current_target = targets.get(src_name)
+    current_target = targets.get(src_name) or get_host_platform()
     profile_names: list[str] = []
     for src in get_src_names(root):
-        target = targets.get(src, "")
-        if target in ("", None):
+        target = targets.get(src)
+        if not target:
             continue
+
         profile = generate_ols_profile(src, target)
         profile_names.append(profile['name'])
         ols_profiles.append(profile)
@@ -146,7 +147,7 @@ def generate_ols(root: Path, src_name: str | None = None):
         ols['checker_args'] = f"-target:{current_target}"
     else:
         ols['profile'] = ""
-    print(f"OLS Profile set to \"{ols['profile'] or 'default'}\" and target: {current_target or "default"}")
+    print(f"OLS Profile set to \"{ols['profile'] or 'default'}\" and target: {current_target}")
 
     write_json(root, OLS_NAME, ols)
 
@@ -157,21 +158,76 @@ def run_build(
         args: list[str],
         collections: dict[str, str]={},
         release=False,
-        type="build",
+        build_type="build",
         target="",
         build_mode="",
-        extra_args: list[str] = [],
         capture=True,
+        test_names: list[str] = []
 ) -> tuple[int, str, str]:
+    build_args = build_prepare_args(root, args, target, src_name, collections, release, build_mode, test_names)
+    real_args = ['odin', build_type, '.', *build_args]
+    build_str = ' \\\n  '.join(real_args)
+
+    print(f"{HORIZONTAL_LINE} BUILDING [{src_name}] ...\n\n{build_str}")
+    return RUN(real_args, cwd=root / src_name, capture=capture)
+
+def run_configured_build(
+    root: Path,
+    src_name: str,
+    release=False,
+    build_type="build",
+    build_mode="",
+    override_platform: str|None = None,
+    capture=True,
+    test_names: list[str] = []
+) -> tuple[int, str, str]:
+    config = read_project_config(root)
+    project_name = get_project_name(root)
+    target = override_platform if override_platform else get_targets(root).get(src_name) or get_host_platform()
+    collections = config.get("collections", {})
+
+    if is_name_banned(project_name):
+        raise Exception(f"Can't build project with that name: {project_name}")
+
+    # Put project into collections
+    collections_set_project_as_collection(root, collections)
+
+    # Process repositories to download
+    process_repos(root, collections, config.get("repos", {}))
+
+    # Run the build
+    return run_build(
+        root=root,
+        src_name=src_name,
+        args=config.get('args', []),
+        collections=collections,
+        build_type=build_type,
+        release=release,
+        target=target,
+        build_mode=build_mode,
+        capture=capture,
+        test_names=test_names,
+    )
+
+def build_prepare_args(
+    root: Path,
+    args: list[str],
+    target: str,
+    src_name: str,
+    collections: dict[str, str],
+    release: bool,
+    build_mode: str,
+    test_names: list[str]
+) -> list[str]:
     build_output = (root / BUILD_FOLDER / f"build_{get_src_suffix(src_name)}").resolve()
     make_folder(root, BUILD_FOLDER)
 
-    # Copy collections
+    # Copy data to not damage
     collections = collections.copy()
-
+    additional_args = args.copy()
+    
     extra_linker_flags: list[str] = []
 
-    additional_args = [*args, *extra_args]
     if release:
         additional_args.append('-o:speed')
     else:
@@ -195,50 +251,11 @@ def run_build(
     if extra_linker_flags and "linux" in target:
         additional_args.append(f"-extra-linker-flags:{" ".join(extra_linker_flags)}")
 
-    real_args = ['odin', type, '.', *additional_args, f"-out:{build_output}"]
-    build_str = ' \\\n  '.join(real_args)
+    # Testing args
+    if test_names:
+        additional_args.append(f"-define:ODIN_TEST_NAMES={','.join(test_names)}")
 
-    print(f"{HORIZONTAL_LINE} BUILDING [{src_name}] ...\n\n{build_str}")
-
-    return RUN(real_args, cwd=root / src_name, capture=capture)
-
-def run_configured_build(
-    root: Path,
-    src_name: str,
-    release=False,
-    type="build",
-    build_mode="",
-    override_platform: str|None = None,
-    extra_args: list[str] = [],
-    capture=True,
-) -> tuple[int, str, str]:
-    config = read_project_config(root)
-    project_name = get_project_name(root)
-    target = override_platform if override_platform else get_targets(root)[src_name]
-    collections = config.get("collections", {})
-
-    if is_name_banned(project_name):
-        raise Exception(f"Can't build project with that name: {project_name}")
-
-    # Put project into collections
-    collections_set_project_as_collection(root, collections)
-
-    # Process repositories to download
-    process_repos(root, collections, config.get("repos", {}))
-
-    # Run the build
-    return run_build(
-        root=root,
-        src_name=src_name,
-        args=config.get('args', []),
-        collections=collections,
-        type=type,
-        release=release,
-        target=target,
-        build_mode=build_mode,
-        extra_args=extra_args,
-        capture=capture
-    )
+    return [*additional_args, f"-out:{build_output}"]
 
 def set_target(root: Path, src_name: str, target: str):
     config = read_project_config(root)
