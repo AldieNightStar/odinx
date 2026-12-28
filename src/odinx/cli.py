@@ -25,6 +25,7 @@ Usage:
 
     odinx object src          - Build object files
     odinx shared src          - Build shared library
+    odinx llvm src            - Build llvm-ir *.ll files
 
     odinx generate src        - Run generation for specific src project
     odinx generate all        - Run generation for all src projects
@@ -83,6 +84,11 @@ def dispatch(command: str, args: list[str]):
             print(ERR_NOSRC)
             return -1
         return call_build_command(cwd, src_name=args[0], build_type='build', release=True, build_mode="shared")
+    elif command == "llvm":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_build_command(cwd, src_name=args[0], build_type='build', release=True, build_mode="llvm-ir", build_as_folder=True)
     elif command == "generate":
         if len(args) < 1:
             print(ERR_NOSRC)
@@ -154,7 +160,7 @@ def print_usage():
             print(f"    odinx {script_name_stripped:32} - Runs: {script_action_stripped}")
     print("")
 
-def call_build_command(cwd: Path, src_name: str, build_type:str, release=False, build_mode="", capture=True):
+def call_build_command(cwd: Path, src_name: str, build_type:str, release=False, build_mode="", capture=True, build_as_folder=False):
     root = project.get_project_root(cwd)
     if not root:
         print(ERR_NOROOT)
@@ -186,6 +192,7 @@ def call_build_command(cwd: Path, src_name: str, build_type:str, release=False, 
             build_mode=build_mode,
             capture=capture,
             keep_executable=keep_executable,
+            build_as_folder=build_as_folder
         )
         if capture:
             print(stdout)
@@ -244,4 +251,4 @@ def call_test_command(root: Path, src_name: str, tests: list[str]) -> int:
 
 def call_doc_command(root: Path, src_name: str, args: list[str]) -> int:
     code, _, _ = project.run_doc(root, src_name, args[0] if args else None)
-    return code
+    return code 

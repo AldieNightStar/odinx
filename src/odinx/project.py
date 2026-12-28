@@ -196,6 +196,7 @@ def run_build(
         capture=True,
         test_names: list[str] = [],
         keep_executable: bool = False,
+        build_as_folder=False
 ) -> tuple[int, str, str]:
     build_args = build_prepare_args(
         root=root,
@@ -206,10 +207,17 @@ def run_build(
         release=release, 
         build_mode=build_mode,
         test_names=test_names,
-        keep_executable=keep_executable
+        keep_executable=keep_executable,
+        build_as_folder=build_as_folder,
     )
     real_args = ['odin', build_type, '.', *build_args]
     print_args(f"BUILDING [{src_name}]", real_args)
+
+    if build_as_folder:
+        output = build_get_output_file(root, src_name, True)
+        if output.is_file():
+            output.unlink()
+        output.mkdir(exist_ok=True, parents=True)
 
     return RUN(real_args, cwd=root / src_name, capture=capture)
 
@@ -223,6 +231,7 @@ def run_configured_build(
     capture=True,
     test_names: list[str] = [],
     keep_executable=False,
+    build_as_folder=False
 ) -> tuple[int, str, str]:
     config = read_project_config(root)
     project_name = get_project_name(root)
@@ -251,6 +260,7 @@ def run_configured_build(
         capture=capture,
         test_names=test_names,
         keep_executable=keep_executable,
+        build_as_folder=build_as_folder,
     )
 
 def build_prepare_args(
@@ -263,9 +273,10 @@ def build_prepare_args(
     build_mode: str,
     test_names: list[str],
     keep_executable: bool = False,
+    build_as_folder=False
 ) -> list[str]:
     make_folder(root, BUILD_FOLDER)
-    build_output = (root / BUILD_FOLDER / f"build_{get_src_suffix(src_name)}").resolve()
+    build_output = build_get_output_file(root, src_name, build_as_folder)
 
     # Copy data to not damage
     collections = collections.copy()
@@ -458,3 +469,8 @@ def is_empty(root: Path):
 def print_args(title: str, args: list[str]):
     build_str = ' \\\n  '.join(args)
     print(f"{HORIZONTAL_LINE} {title} ...\n\n{build_str}\n")
+
+def build_get_output_file(root: Path, src_name: str, as_folder: bool=False):
+    src_suffix = get_src_suffix(src_name)
+    final_file_name = f"build_{src_suffix}_output" if as_folder else f"build_{src_suffix}"
+    return (root / BUILD_FOLDER / final_file_name).resolve()
