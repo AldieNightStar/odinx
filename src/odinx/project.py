@@ -14,7 +14,7 @@ from odinx.str_util import HORIZONTAL_LINE
 BUILD_FOLDER = "build"
 BUILD_REPOS_FOLDER = f"{BUILD_FOLDER}/repos"
 
-BANNED_NAMES_FOR_PROJECT = ["test", "core", "std", "fmt", "odin", "odinx", "repo", "vendor"]
+BANNED_NAMES_FOR_PROJECT = ["test", "core", "std", "fmt", "odin", "odinx", "repo", "repos", "vendor"]
 
 PROJECT_CONFIG = "odinproject.json"
 
