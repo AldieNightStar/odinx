@@ -8,6 +8,7 @@ from odinx.str_util import HORIZONTAL_LINE, HORIZONTAL_LINE_LONG
 ERR_NOROOT = "Can't find project root"
 ERR_NOSRC = "Please, provide source folder name. For example: \"src\" or \"all\""
 ERR_COMMAND = "Wrong command"
+BANNED_ALLSRC_COMMANDS = ("run", "doc")
 
 USAGE = """\
 Usage:
@@ -32,6 +33,10 @@ Usage:
     odinx ols src             - Generate ols.json with specific target from specific src
     odinx target              - List of targets
     odinx target src [name]   - Change target for the src in project
+    
+    odinx doc src            - Show documentation for package
+    odinx doc src main.odin  - Show documentation for file
+    odinx doc src foo/bar    - Show documentation for packages inside src
 """
 
 def Main(args: list[str]):
@@ -45,92 +50,97 @@ def Main(args: list[str]):
     sys.exit(code)
 
 def dispatch(command: str, args: list[str]):
-    try:
-        cwd = project.get_cwd()
-        if command == "init":
-            if project.is_empty(cwd):
-                project.init_project(cwd)
-                return 0
-            else:
-                print("Please init in empty folder")
-                return -1
-        elif command == "build":
-            if len(args) < 1:
-                print(ERR_NOSRC)
-                return -1
-            return call_build_command(cwd, src_name=args[0], type='build')
-        elif command == "run":
-            if len(args) < 1:
-                print(ERR_NOSRC)
-                return -1
-            return call_build_command(cwd, src_name=args[0], type='run', capture=False)
-        elif command == "release":
-            if len(args) < 1:
-                print(ERR_NOSRC)
-                return -1
-            return call_build_command(cwd, src_name=args[0], type='build', release=True)
-        elif command == "shared":
-            if len(args) < 1:
-                print(ERR_NOSRC)
-                return -1
-            return call_build_command(cwd, src_name=args[0], type='build', release=True, build_mode="shared")
-        elif command == "object":
-            if len(args) < 1:
-                print(ERR_NOSRC)
-                return -1
-            return call_build_command(cwd, src_name=args[0], type='build', release=True, build_mode="shared")
-        elif command == "generate":
-            if len(args) < 1:
-                print(ERR_NOSRC)
-                return -1
-            return call_generation_command(cwd, src_name=args[0])
-        elif command == "target":
-            if len(args) < 2:
-                _, _, output = RUN(['odin', 'build', '.', '-target:?'], cwd=cwd)
-                print(output)
-            else:
-                root = project.get_project_root(cwd)
-                if not root:
-                    print(ERR_NOROOT)
-                    return -1
-                project.set_target(root, args[0], args[1])
+    cwd = project.get_cwd()
+    if command == "init":
+        if project.is_empty(cwd):
+            project.init_project(cwd)
             return 0
-        elif command == "ols":
-            root = project.get_project_root(cwd)
-            if not root:
-                print(ERR_NOROOT)
-                return -1
-            if len(args) < 1:
-                project.generate_ols(root)
-                return 0
-            else:
-                project.generate_ols(root, src_name=args[0])
-                return 0
-        elif command == "test":
-            root = project.get_project_root(cwd)
-            if not root:
-                print(ERR_NOROOT)
-                return -1
-            if len(args) < 1:
-                print(ERR_NOSRC)
-                return -1
-            return call_test_command(root, args[0], args[1:])
+        else:
+            print("Please init in empty folder")
+            return -1
+    elif command == "build":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_build_command(cwd, src_name=args[0], build_type='build')
+    elif command == "run":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_build_command(cwd, src_name=args[0], build_type='run', capture=False)
+    elif command == "release":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_build_command(cwd, src_name=args[0], build_type='build', release=True)
+    elif command == "shared":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_build_command(cwd, src_name=args[0], build_type='build', release=True, build_mode="shared")
+    elif command == "object":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_build_command(cwd, src_name=args[0], build_type='build', release=True, build_mode="shared")
+    elif command == "generate":
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_generation_command(cwd, src_name=args[0])
+    elif command == "target":
+        if len(args) < 2:
+            _, _, output = RUN(['odin', 'build', '.', '-target:?'], cwd=cwd)
+            print(output)
         else:
             root = project.get_project_root(cwd)
             if not root:
-                print(ERR_COMMAND)
+                print(ERR_NOROOT)
                 return -1
-            
-            scripts = project.get_project_scripts(root)
-            if command not in scripts:
-                print(ERR_COMMAND)
-                return -1
+            project.set_target(root, args[0], args[1])
+        return 0
+    elif command == "ols":
+        root = project.get_project_root(cwd)
+        if not root:
+            print(ERR_NOROOT)
+            return -1
+        if len(args) < 1:
+            project.generate_ols(root)
+            return 0
+        else:
+            project.generate_ols(root, src_name=args[0])
+            return 0
+    elif command == "test":
+        root = project.get_project_root(cwd)
+        if not root:
+            print(ERR_NOROOT)
+            return -1
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_test_command(root, args[0], args[1:])
+    elif command == "doc":
+        root = project.get_project_root(cwd)
+        if not root:
+            print(ERR_NOROOT)
+            return -1
+        if len(args) < 1:
+            print(ERR_NOSRC)
+            return -1
+        return call_doc_command(root, args[0], args[1:])
+    else:
+        root = project.get_project_root(cwd)
+        if not root:
+            print(ERR_COMMAND)
+            return -1
+        
+        scripts = project.get_project_scripts(root)
+        if command not in scripts:
+            print(ERR_COMMAND)
+            return -1
 
-            code, _, _ = project.run_project_script(root, scripts[command], args)
-            return code
-    except Exception as e:
-        print(f"[!] {e}")
-        return -1
+        code, _, _ = project.run_project_script(root, scripts[command], args)
+        return code
 
 def print_usage():
     root = project.get_project_root(project.get_cwd())
@@ -144,7 +154,7 @@ def print_usage():
             print(f"    odinx {script_name_stripped:32} - Runs: {script_action_stripped}")
     print("")
 
-def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_mode="", capture=True):
+def call_build_command(cwd: Path, src_name: str, build_type:str, release=False, build_mode="", capture=True):
     root = project.get_project_root(cwd)
     if not root:
         print(ERR_NOROOT)
@@ -154,10 +164,16 @@ def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_
         print(f"No such src name: {src_name}")
         return -1
 
-    if type == "run" and src_name == "all":
-        print("Can't run all src_* at once")
+    if src_name == "all" and build_type in BANNED_ALLSRC_COMMANDS:
+        print(f"Can't {build_type} all src_* at once")
         return -1
 
+    keep_executable = True
+    if release:
+        keep_executable = False
+    elif build_type == "doc":
+        keep_executable = False
+    
     src_names = project.get_src_names(root) if src_name == "all"  else [src_name]
     codes: list[int] = []
 
@@ -165,10 +181,11 @@ def call_build_command(cwd: Path, src_name: str, type:str, release=False, build_
         code, stdout, stderr = project.run_configured_build(
             root,
             src_name=src,
-            build_type=type,
+            build_type=build_type,
             release=release,
             build_mode=build_mode,
-            capture=capture
+            capture=capture,
+            keep_executable=keep_executable,
         )
         if capture:
             print(stdout)
@@ -208,7 +225,7 @@ def call_test_command(root: Path, src_name: str, tests: list[str]) -> int:
         return -1
 
     target = project.get_host_platform()
-    code, stdout, stderr = project.run_configured_build(root, src_name, build_type="test", override_platform=target, test_names=tests)
+    code, stdout, stderr = project.run_configured_build(root, src_name, build_type="test", override_platform=target, test_names=tests, keep_executable=True)
     print(HORIZONTAL_LINE_LONG)
     print(stdout)
     print(stderr)
@@ -223,4 +240,8 @@ def call_test_command(root: Path, src_name: str, tests: list[str]) -> int:
                 print(f"❌ {src_name} // {file}:{line} [{test_name}]  ==>  {message}")
             print(HORIZONTAL_LINE_LONG)
 
+    return code
+
+def call_doc_command(root: Path, src_name: str, args: list[str]) -> int:
+    code, _, _ = project.run_doc(root, src_name, args[0] if args else None)
     return code

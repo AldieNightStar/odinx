@@ -1,24 +1,31 @@
 # Odinx - Build System
 ```
 Usage:
-    odinx init               - Create odin project in this folder
+    odinx init                - Create odin project in this folder
     
-    odinx build src          - Build the src in project
-    odinx build all          - Build all src_* in project
-    odinx release src        - Build the src in project as release
-    odinx release all        - Release all src_* in project
-    odinx run src            - Run the project
+    odinx build src           - Build the src in project
+    odinx build all           - Build all src_* in project
+    odinx release src         - Build the src in project as release
+    odinx release all         - Release all src_* in project
+    odinx run src             - Run the project
 
-    odinx object src         - Build object files
-    odinx shared src         - Build shared library
+    odinx test src            - Run all tests in src folder
+    odinx test src [tests...] - Run specific tests in src folder (test function name divided by space)
 
-    odinx generate src       - Run generation for specific src project
-    odinx generate all       - Run generation for all src projects
+    odinx object src          - Build object files
+    odinx shared src          - Build shared library
 
-    odinx ols                - Generate ols.json (Odin Language Server json)
-    odinx ols src            - Generate ols.json with specific target from specific src
-    odinx target             - List of targets
-    odinx target src [name]  - Change target for the src in project
+    odinx generate src        - Run generation for specific src project
+    odinx generate all        - Run generation for all src projects
+
+    odinx ols                 - Generate ols.json (Odin Language Server json)
+    odinx ols src             - Generate ols.json with specific target from specific src
+    odinx target              - List of targets
+    odinx target src [name]   - Change target for the src in project
+    
+    odinx doc src            - Show documentation for package
+    odinx doc src main.odin  - Show documentation for file
+    odinx doc src foo/bar    - Show documentation for packages inside src
 ```
 
 # `odinproject.json`

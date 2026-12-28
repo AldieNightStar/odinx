@@ -151,6 +151,26 @@ def generate_ols(root: Path, src_name: str | None = None):
 
     write_json(root, OLS_NAME, ols)
 
+def run_doc(root: Path, src_name: str, specific_name: str | None) -> tuple[int, str, str]:
+    additional_args: list[str] = []
+
+    if specific_name:
+        spec = (root / src_name / specific_name).resolve()
+        if spec.is_file():
+            additional_args.append("-file")
+        additional_args.append(specific_name)
+
+    # Read and setup collections
+    config = read_project_config(root)
+    collections = config.get('collections', {})
+    collections_set_project_as_collection(root, collections)
+
+    build_append_collection_args(collections, additional_args)
+
+    real_args = ['odin', 'doc', '.', *additional_args]
+    print_args(f"DOCUMENTATION [{src_name}]", real_args)
+
+    return RUN(real_args, root / src_name, capture=False)
 
 def run_build(
         root: Path,
@@ -162,13 +182,23 @@ def run_build(
         target="",
         build_mode="",
         capture=True,
-        test_names: list[str] = []
+        test_names: list[str] = [],
+        keep_executable: bool = False,
 ) -> tuple[int, str, str]:
-    build_args = build_prepare_args(root, args, target, src_name, collections, release, build_mode, test_names)
+    build_args = build_prepare_args(
+        root=root,
+        args=args, 
+        target=target,
+        src_name=src_name, 
+        collections=collections, 
+        release=release, 
+        build_mode=build_mode,
+        test_names=test_names,
+        keep_executable=keep_executable
+    )
     real_args = ['odin', build_type, '.', *build_args]
-    build_str = ' \\\n  '.join(real_args)
+    print_args(f"BUILDING [{src_name}]", real_args)
 
-    print(f"{HORIZONTAL_LINE} BUILDING [{src_name}] ...\n\n{build_str}")
     return RUN(real_args, cwd=root / src_name, capture=capture)
 
 def run_configured_build(
@@ -179,7 +209,8 @@ def run_configured_build(
     build_mode="",
     override_platform: str|None = None,
     capture=True,
-    test_names: list[str] = []
+    test_names: list[str] = [],
+    keep_executable=False,
 ) -> tuple[int, str, str]:
     config = read_project_config(root)
     project_name = get_project_name(root)
@@ -207,6 +238,7 @@ def run_configured_build(
         build_mode=build_mode,
         capture=capture,
         test_names=test_names,
+        keep_executable=keep_executable,
     )
 
 def build_prepare_args(
@@ -217,10 +249,11 @@ def build_prepare_args(
     collections: dict[str, str],
     release: bool,
     build_mode: str,
-    test_names: list[str]
+    test_names: list[str],
+    keep_executable: bool = False,
 ) -> list[str]:
-    build_output = (root / BUILD_FOLDER / f"build_{get_src_suffix(src_name)}").resolve()
     make_folder(root, BUILD_FOLDER)
+    build_output = (root / BUILD_FOLDER / f"build_{get_src_suffix(src_name)}").resolve()
 
     # Copy data to not damage
     collections = collections.copy()
@@ -232,12 +265,13 @@ def build_prepare_args(
         additional_args.append('-o:speed')
     else:
         additional_args.append('-debug')
-        additional_args.append('-keep-executable')
+        if keep_executable: additional_args.append('-keep-executable')
+
+    build_append_collection_args(collections, additional_args)
 
     if len(target) > 0:
         additional_args.append(f'-target:{target}')
-    for colname, colvalue in collections.items():
-        additional_args.append(f"-collection:{colname}={colvalue}")
+
     if build_mode:
         additional_args.append(f"-build-mode:{build_mode}")
 
@@ -256,6 +290,10 @@ def build_prepare_args(
         additional_args.append(f"-define:ODIN_TEST_NAMES={','.join(test_names)}")
 
     return [*additional_args, f"-out:{build_output}"]
+
+def build_append_collection_args(collections: dict[str, str], args: list[str]):
+    for colname, colvalue in collections.items():
+        args.append(f"-collection:{colname}={colvalue}")
 
 def set_target(root: Path, src_name: str, target: str):
     config = read_project_config(root)
@@ -404,3 +442,7 @@ def collections_set_project_as_collection(root: Path, collections: dict[str, str
 
 def is_empty(root: Path):
     return len([f for f in root.iterdir() if f.is_file()]) == 0
+
+def print_args(title: str, args: list[str]):
+    build_str = ' \\\n  '.join(args)
+    print(f"{HORIZONTAL_LINE} {title} ...\n\n{build_str}\n")
