@@ -93,7 +93,7 @@ odinx web_server
 
 # OLS profiles
 * This build system allows to switch profiles between sources `src_*`
-* Helps to develop for different platforms wihtout chaning profiles by hand
+* Helps to develop for different platforms without chaning profiles by hand
 * Just use this command:
 ```bash
 odinx ols src_js
