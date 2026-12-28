@@ -1,3 +1,3 @@
-from odinx import main, project
+from odinx import main
 
 main()

@@ -7,7 +7,7 @@ import re
 import typing
 import platform
 
-from odinx import repos, str_util
+from odinx import repos
 from odinx.cmd import RUN
 from odinx.str_util import HORIZONTAL_LINE
 
